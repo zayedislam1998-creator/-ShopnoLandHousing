@@ -1,0 +1,286 @@
+/* =========================================================
+   ShopnoLand Admin — Modern Unique Sidebar, Color Palette & Cards
+   ========================================================= */
+
+body {
+  background-color: #f4f7fa !important;
+}
+
+/* Top Navigation Bar */
+.topbar {
+  background: rgba(255, 255, 255, 0.94) !important;
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid rgba(15, 23, 42, 0.06) !important;
+  box-shadow: 0 4px 20px rgba(15, 23, 42, 0.05) !important;
+}
+
+/* Deep Emerald-Obsidian Sidebar */
+.main-nav,
+#leftside-menu-container {
+  background: linear-gradient(180deg, #0b1917 0%, #102622 55%, #091513 100%) !important;
+  border-right: 1px solid rgba(255, 255, 255, 0.06) !important;
+  box-shadow: 4px 0 24px rgba(15, 23, 42, 0.14) !important;
+}
+
+.main-nav .sidebar-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: var(--bs-topbar-height, 70px);
+  color: white;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.25;
+  text-decoration: none;
+}
+
+.main-nav .sidebar-brand .logo-lg {
+  min-width: 0;
+  height: auto;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.sidebar-brand-role {
+  display: block;
+  margin-top: 0.125rem;
+  color: #cbd5e1;
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.sidebar-brand-icon {
+  display: grid;
+  flex: 0 0 32px;
+  height: 32px;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 0.4rem;
+  background: white;
+  color: #163f34;
+}
+
+.sidebar-brand-icon img {
+  object-fit: contain;
+}
+
+.main-nav .logo-box {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(0, 0, 0, 0.16);
+}
+
+.main-nav .menu-title {
+  color: rgba(148, 163, 184, 0.72) !important;
+  font-size: 11px !important;
+  letter-spacing: 0.08em;
+  font-weight: 700 !important;
+  padding: 14px 20px 8px !important;
+}
+
+/* Unique Pill-Card Top-Level Menu Items */
+.main-nav .navbar-nav .nav-item .nav-link {
+  margin: 3px 12px !important;
+  padding: 9px 12px !important;
+  border-radius: 12px !important;
+  color: #cbd5e1 !important;
+  font-weight: 500 !important;
+  font-size: 13.5px !important;
+  display: flex !important;
+  align-items: center;
+  gap: 10px;
+  transition:
+    background-color 150ms ease-out,
+    color 150ms ease-out,
+    transform 150ms ease-out,
+    box-shadow 150ms ease-out !important;
+}
+
+.main-nav .navbar-nav .nav-item .nav-link .nav-icon {
+  width: 30px !important;
+  height: 30px !important;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.07);
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: #94a3b8;
+  transition: background-color 150ms ease-out, color 150ms ease-out;
+}
+
+.main-nav .navbar-nav .nav-item .nav-link:hover {
+  background: rgba(255, 255, 255, 0.09) !important;
+  color: #ffffff !important;
+  transform: translateX(3px);
+}
+
+.main-nav .navbar-nav .nav-item .nav-link:hover .nav-icon {
+  background: rgba(255, 107, 30, 0.2);
+  color: #ff8a4c;
+}
+
+.main-nav .navbar-nav .nav-item .nav-link.active,
+.main-nav .navbar-nav .nav-item .nav-link[aria-expanded='true'] {
+  background: linear-gradient(135deg, #ff6b1e 0%, #ea580c 100%) !important;
+  color: #ffffff !important;
+  font-weight: 600 !important;
+  box-shadow: 0 6px 18px rgba(255, 107, 30, 0.34) !important;
+}
+
+.main-nav .navbar-nav .nav-item .nav-link.active .nav-icon,
+.main-nav .navbar-nav .nav-item .nav-link[aria-expanded='true'] .nav-icon {
+  background: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+}
+
+#leftside-menu-container button.nav-link {
+  width: calc(100% - 24px);
+  border: 0;
+  text-align: start;
+}
+
+/* Align submenu buttons with the module above them. */
+#leftside-menu-container .sub-navbar-nav {
+  margin: 2px 12px 8px;
+  padding: 0;
+  gap: 2px;
+  border: 0;
+}
+
+#leftside-menu-container .sub-nav-item {
+  min-width: 0;
+  padding: 0;
+}
+
+#leftside-menu-container .sub-nav-link {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 38px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  color: #b9c9c6;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.35;
+  white-space: normal;
+  text-decoration: none;
+  transform: none;
+  transition: background-color 140ms ease-out, color 140ms ease-out;
+}
+
+#leftside-menu-container .sub-nav-link:hover {
+  color: white;
+  background-color: #1e3833;
+}
+
+#leftside-menu-container .sub-nav-link[aria-current='page'] {
+  color: white;
+  background-color: #265347;
+  font-weight: 650;
+}
+
+#leftside-menu-container .sub-nav-link:focus-visible {
+  outline: 2px solid #94d5c1;
+  outline-offset: -2px;
+}
+
+html[data-menu-size='condensed'] #leftside-menu-container .sub-navbar-nav {
+  margin: 0;
+  padding: 4px;
+  background-color: #102622;
+}
+
+/* Modern Elevated Cards in Admin Workspace */
+.page-content .card {
+  border: 1px solid rgba(15, 23, 42, 0.06) !important;
+  border-radius: 16px !important;
+  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.04) !important;
+}
+
+.page-content .card-header {
+  border-top-left-radius: 16px !important;
+  border-top-right-radius: 16px !important;
+}
+
+/* =========================================================
+   Admin Mobile App Experience (< 992px)
+   ========================================================= */
+.admin-mobile-dock {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1030;
+  background: rgba(11, 25, 23, 0.96);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 -8px 28px rgba(15, 23, 42, 0.22);
+  padding: 6px 8px max(8px, env(safe-area-inset-bottom, 0px));
+}
+
+.admin-mobile-dock-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  align-items: end;
+  gap: 4px;
+}
+
+.admin-mobile-tab {
+  min-height: 46px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  color: #94a3b8;
+  text-decoration: none;
+  font-size: 10.5px;
+  font-weight: 600;
+  border-radius: 12px;
+  padding: 4px 2px;
+  transition: color 150ms ease-out, transform 150ms ease-out;
+}
+
+.admin-mobile-tab:active {
+  transform: scale(0.94);
+}
+
+.admin-mobile-tab.is-active {
+  color: #ff8a4c;
+}
+
+.admin-mobile-tab.is-center .admin-mobile-tab-icon {
+  width: 44px;
+  height: 44px;
+  margin-top: -18px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #ff6b1e 0%, #ea580c 100%);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 8px 20px rgba(255, 107, 30, 0.42);
+  border: 3px solid #0b1917;
+}
+
+.admin-mobile-tab.is-center .admin-mobile-tab-label {
+  color: #ffffff;
+  margin-top: 2px;
+}
+
+@media (max-width: 991.98px) {
+  .page-content {
+    padding-bottom: calc(78px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+
+  .page-content .card {
+    border-radius: 14px !important;
+  }
+
+  .page-content .btn {
+    min-height: 38px;
+  }
+}
+

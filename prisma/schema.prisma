@@ -1,0 +1,1087 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  ADMIN
+  AGENT
+  VENDOR
+  CUSTOMER
+}
+
+enum ListingStatus {
+  SALE
+  RENT
+  SOLD
+  RENTED
+}
+
+enum PropertyType {
+  APARTMENT
+  VILLA
+  HOUSE
+  LAND
+  COMMERCIAL
+  DUPLEX
+  PHYSICAL
+  DIGITAL
+}
+
+enum CommerceMode {
+  SALE
+  RENT
+  INSTALLMENT
+  PHYSICAL
+  DIGITAL
+}
+
+enum InquiryStatus {
+  NEW
+  CONTACTED
+  VISITED
+  CLOSED
+}
+
+enum ReviewStatus {
+  PENDING
+  PUBLISHED
+  REJECTED
+}
+
+enum KycStatus {
+  PENDING
+  APPROVED
+  CHANGES_REQUESTED
+}
+
+model RegistrationDivision {
+  id        String @id
+  name      String
+  nameBn    String
+  districts RegistrationDistrict[]
+}
+
+model RegistrationDistrict {
+  id         String @id
+  name       String
+  nameBn     String
+  divisionId String
+  division   RegistrationDivision @relation(fields: [divisionId], references: [id], onDelete: Restrict)
+  thanas     RegistrationThana[]
+
+  @@index([divisionId])
+}
+
+model RegistrationThana {
+  id         String @id
+  name       String
+  nameBn     String
+  kind       String
+  districtId String
+  district   RegistrationDistrict @relation(fields: [districtId], references: [id], onDelete: Restrict)
+  users      User[]
+
+  @@index([districtId])
+}
+
+model User {
+  thanaId   String?
+  thana     RegistrationThana? @relation(fields: [thanaId], references: [id], onDelete: Restrict)
+  privateMedia MediaAsset[]
+  tenant       Tenant?
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  passwordResetHash String? @unique
+  passwordResetExpiresAt DateTime?
+  passwordResetRequestedAt DateTime?
+  passwordResetAt DateTime?
+  firstName    String
+  lastName     String
+  phone        String?
+  avatarUrl    String?
+  role         UserRole @default(CUSTOMER)
+  isActive     Boolean  @default(true)
+  referralCode String?  @unique
+  referredById String?
+  referredBy   User?    @relation("UserReferrals", fields: [referredById], references: [id], onDelete: SetNull)
+  referrals    User[]   @relation("UserReferrals")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  teamProfile         TeamMember?
+  posts               BlogPost[]
+  favorites           Favorite[]
+  inquiries           Inquiry[]
+  submittedProperties Property[]         @relation("SubmittedProperties")
+  dealsAsBuyer        Deal[]             @relation("DealBuyer")
+  dealsAsReferrer     Deal[]             @relation("DealReferrer")
+  commissionEntries   CommissionLedger[] @relation("CommissionBeneficiary")
+  payoutsReceived     AgentPayout[]      @relation("PayoutBeneficiary")
+  payoutsIssued       AgentPayout[]      @relation("PayoutIssuer")
+  kycApplication      KycApplication?
+  kycReviews          KycReview[]
+  notifications       Notification[]     @relation("NotificationRecipient")
+  actedNotifications  Notification[]     @relation("NotificationActor")
+}
+
+model KycApplication {
+  id                String     @id @default(cuid())
+  userId            String     @unique
+  user              User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  status            KycStatus  @default(PENDING)
+  revision          Int        @default(1)
+  identity          Bytes
+  nidFront          Bytes
+  nidFrontMime      String
+  nidBack           Bytes
+  nidBackMime       String
+  submittedAt       DateTime   @default(now())
+  disclosureVersion String
+  reviews           KycReview[]
+
+  @@index([status, submittedAt, id])
+}
+
+model KycReview {
+  id            String         @id @default(cuid())
+  applicationId String
+  application   KycApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  revision      Int
+  reviewerId    String?
+  reviewer      User?          @relation(fields: [reviewerId], references: [id], onDelete: SetNull)
+  decision      KycStatus
+  reason        String?
+  reviewedAt    DateTime       @default(now())
+
+  @@unique([applicationId, revision])
+  @@index([reviewerId])
+}
+
+model SiteSettings {
+  id            String   @id @default("default")
+  siteName      String   @default("ShopnoLand Housing")
+  tagline       String?
+  logoUrl       String?
+  logoLightUrl  String?
+  faviconUrl    String?
+  phone         String?
+  email         String?
+  address       String?
+  currencyCode  String   @default("BDT")
+  currencySign  String   @default("৳")
+  headerStyle   Int      @default(4)
+  footerStyle   Int      @default(4)
+  footerText    String?  @db.Text
+  contactConfig Json?
+  aboutConfig   Json?
+  socialLinks   Json?
+  seoMeta       Json?
+  updatedAt     DateTime @updatedAt
+}
+
+model PageGadget {
+  id        String   @id @default(cuid())
+  pageSlug  String   @default("home")
+  gadgetKey String
+  title     String
+  variant   Int      @default(4)
+  isActive  Boolean  @default(true)
+  sortOrder Int      @default(0)
+  content   Json
+  updatedAt DateTime @updatedAt
+
+  @@unique([pageSlug, gadgetKey])
+  @@index([pageSlug, isActive, sortOrder])
+}
+
+model MediaAsset {
+  scope     String   @default("site")
+  ownerId   String?
+  owner     User?    @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  revision  Int      @default(0)
+  content   MediaContent?
+  id        String   @id @default(cuid())
+  title     String?
+  url       String   @unique
+  fileName  String
+  mimeType  String
+  sizeBytes Int
+  folder    String   @default("general")
+  source    String   @default("upload")
+  altText   String?
+  createdAt DateTime @default(now())
+
+  properties PropertyMedia[]
+
+  @@index([folder, createdAt])
+  @@index([scope, ownerId, createdAt])
+}
+
+model MediaContent {
+  assetId   String     @id
+  asset     MediaAsset @relation(fields: [assetId], references: [id], onDelete: Cascade)
+  bytes     Bytes
+  sha256    String
+}
+
+model Property {
+  buildingId          String?
+  building            Building?            @relation(fields: [buildingId], references: [id], onDelete: SetNull)
+  units               PropertyUnit[]
+  offers              PropertyOffer[]
+  maintenanceRequests MaintenanceRequest[]
+  customTypeId        String?
+  customType          PropertyTypeConfig?  @relation(fields: [customTypeId], references: [id], onDelete: SetNull)
+  categoryId          String?
+  category            PropertyCategory?    @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  commerceMode        CommerceMode         @default(SALE)
+  id                  String               @id @default(cuid())
+  sku                 String?              @unique
+  slug                String               @unique
+  title               String
+  nameBn              String?
+  summary             String?
+  description         String?              @db.Text
+  sortOrder           Int                  @default(0)
+  status              ListingStatus        @default(SALE)
+  type                PropertyType         @default(APARTMENT)
+  badgeLabel          String?
+  tags                String[]             @default([])
+  seoMeta             Json?
+  dynamicSpecs        Json?
+  priceMin            Int
+  priceMax            Int?
+  sizeMin             Int?
+  sizeMax             Int?
+  sizeUnit            String               @default("sqft")
+  bedrooms            Int                  @default(0)
+  bathrooms           Int                  @default(0)
+  garages             Int                  @default(0)
+  rooms               Int                  @default(0)
+  floors              Int?
+  address             String
+  city                String
+  area                String?
+  state               String?
+  latitude            Float?
+  longitude           Float?
+  amenities           String[]
+  videoUrl            String?
+  isFeatured          Boolean              @default(false)
+  isPublished         Boolean              @default(true)
+  viewsCount          Int                  @default(0)
+  agentId             String?
+  agent               TeamMember?          @relation(fields: [agentId], references: [id], onDelete: SetNull)
+  submittedById       String?
+  submittedBy         User?                @relation("SubmittedProperties", fields: [submittedById], references: [id], onDelete: SetNull)
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
+
+  media     PropertyMedia[]
+  inquiries Inquiry[]
+  reviews   Review[]
+  favorites Favorite[]
+  deals     Deal[]
+
+  @@index([status, type, city, isPublished])
+  @@index([isFeatured, createdAt])
+  @@index([submittedById, createdAt])
+}
+
+model PropertyMedia {
+  id         String  @id @default(cuid())
+  propertyId String
+  mediaId    String
+  isCover    Boolean @default(false)
+  sortOrder  Int     @default(0)
+
+  property Property   @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  media    MediaAsset @relation(fields: [mediaId], references: [id], onDelete: Restrict)
+
+  @@unique([propertyId, mediaId])
+  @@index([propertyId, sortOrder])
+}
+
+model TeamMember {
+  id          String   @id @default(cuid())
+  userId      String?  @unique
+  user        User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  name        String
+  designation String
+  phone       String?
+  email       String?
+  photoUrl    String?
+  bio         String?  @db.Text
+  experience  Int      @default(0)
+  socialLinks Json?
+  isActive    Boolean  @default(true)
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  properties        Property[]
+  closedDeals       Deal[]          @relation("ClosingAgentDeals")
+  assignedInquiries Inquiry[]
+  propertyOffers    PropertyOffer[]
+}
+
+model BlogPost {
+  id            String    @id @default(cuid())
+  slug          String    @unique
+  title         String
+  excerpt       String?   @db.Text
+  content       String    @db.Text
+  coverImageUrl String?
+  category      String?
+  tags          String[]
+  isPublished   Boolean   @default(false)
+  publishedAt   DateTime?
+  authorId      String?
+  author        User?     @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@index([isPublished, publishedAt])
+}
+
+model Testimonial {
+  id         String   @id @default(cuid())
+  clientName String
+  clientRole String?
+  quote      String   @db.Text
+  rating     Int      @default(5)
+  avatarUrl  String?
+  isActive   Boolean  @default(true)
+  sortOrder  Int      @default(0)
+  createdAt  DateTime @default(now())
+}
+
+model Inquiry {
+  activities       LeadActivity[]
+  id               String         @id @default(cuid())
+  propertyId       String?
+  property         Property?      @relation(fields: [propertyId], references: [id], onDelete: SetNull)
+  userId           String?
+  user             User?          @relation(fields: [userId], references: [id], onDelete: SetNull)
+  referralCode     String?
+  referredByUserId String?
+  assignedAgentId  String?
+  assignedAgent    TeamMember?    @relation(fields: [assignedAgentId], references: [id], onDelete: SetNull)
+  name             String
+  email            String?
+  phone            String
+  subject          String?
+  message          String         @db.Text
+  status           InquiryStatus  @default(NEW)
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+
+  convertedDeal Deal?
+
+  @@index([status, createdAt])
+  @@index([userId, createdAt])
+  @@index([email])
+  @@index([referralCode])
+}
+
+model Favorite {
+  id         String   @id @default(cuid())
+  userId     String
+  propertyId String
+  createdAt  DateTime @default(now())
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  property Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, propertyId])
+  @@index([userId, createdAt])
+}
+
+model Review {
+  id          String       @id @default(cuid())
+  propertyId  String
+  property    Property     @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  authorName  String
+  authorEmail String?
+  rating      Int          @default(5)
+  comment     String       @db.Text
+  status      ReviewStatus @default(PENDING)
+  createdAt   DateTime     @default(now())
+
+  @@index([propertyId, status])
+}
+
+enum DealStatus {
+  DRAFT
+  CONFIRMED
+  CLOSED
+  CANCELLED
+}
+
+enum CommissionBasis {
+  BOOKING_FEE
+  COMPANY_INCOME
+  DEAL_AMOUNT
+}
+
+enum RewardType {
+  FLAT
+  PERCENTAGE
+}
+
+enum CommissionStatus {
+  PENDING
+  APPROVED
+  PAID
+  VOIDED
+}
+
+model CommissionProgram {
+  id                String          @id @default(cuid())
+  name              String
+  description       String?
+  isDefault         Boolean         @default(false)
+  isActive          Boolean         @default(true)
+  maxDepth          Int             @default(5)
+  basis             CommissionBasis @default(COMPANY_INCOME)
+  maxTotalPayoutPct Float?
+  attributionDays   Int             @default(30)
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+
+  rules CommissionTierRule[]
+  deals Deal[]
+}
+
+model CommissionTierRule {
+  id                  String            @id @default(cuid())
+  programId           String
+  program             CommissionProgram @relation(fields: [programId], references: [id], onDelete: Cascade)
+  level               Int
+  label               String?
+  minQualifyingAmount Int               @default(0)
+  maxQualifyingAmount Int?
+  rewardType          RewardType        @default(FLAT)
+  rewardValue         Float
+  isActive            Boolean           @default(true)
+
+  @@index([programId, level, minQualifyingAmount])
+}
+
+model Deal {
+  buyerId                String?
+  buyer                  Buyer?             @relation(fields: [buyerId], references: [id])
+  offerId                String?            @unique
+  offer                  PropertyOffer?     @relation(fields: [offerId], references: [id])
+  invoices               FinanceInvoice[]
+  refunds                DealRefund[]
+  bookingAmount          Int                @default(0)
+  id                     String             @id @default(cuid())
+  dealNumber             String             @unique
+  propertyId             String?
+  property               Property?          @relation(fields: [propertyId], references: [id], onDelete: SetNull)
+  buyerUserId            String?
+  buyerUser              User?              @relation("DealBuyer", fields: [buyerUserId], references: [id], onDelete: SetNull)
+  buyerName              String?
+  closingAgentId         String?
+  closingAgent           TeamMember?        @relation("ClosingAgentDeals", fields: [closingAgentId], references: [id], onDelete: SetNull)
+  referrerUserId         String?
+  referrerUser           User?              @relation("DealReferrer", fields: [referrerUserId], references: [id], onDelete: SetNull)
+  programId              String?
+  program                CommissionProgram? @relation(fields: [programId], references: [id], onDelete: SetNull)
+  sourceInquiryId        String?            @unique
+  sourceInquiry          Inquiry?           @relation(fields: [sourceInquiryId], references: [id], onDelete: SetNull)
+  dealAmount             Int                @default(0)
+  companyIncome          Int                @default(0)
+  confirmedReceiptAmount Int                @default(0)
+  refundedAmount         Int                @default(0)
+  status                 DealStatus         @default(DRAFT)
+  referralChainSnapshot  Json?
+  rulesSnapshot          Json?
+  notes                  String?            @db.Text
+  closedAt               DateTime?
+  createdAt              DateTime           @default(now())
+  updatedAt              DateTime           @updatedAt
+
+  commissions CommissionLedger[]
+
+  @@index([status, createdAt])
+  @@index([referrerUserId])
+}
+
+model AgentPayout {
+  id                String   @id @default(cuid())
+  receiptNumber     String   @unique
+  beneficiaryUserId String
+  beneficiary       User     @relation("PayoutBeneficiary", fields: [beneficiaryUserId], references: [id])
+  amount            Int
+  paymentMethod     String   @default("BANK_TRANSFER")
+  referenceNo       String?
+  notes             String?
+  paidByUserId      String?
+  paidBy            User?    @relation("PayoutIssuer", fields: [paidByUserId], references: [id], onDelete: SetNull)
+  paidAt            DateTime @default(now())
+  createdAt         DateTime @default(now())
+
+  commissions CommissionLedger[]
+
+  @@index([beneficiaryUserId, paidAt])
+}
+
+model CommissionLedger {
+  paidAmount Int?
+  id                String           @id @default(cuid())
+  dealId            String
+  deal              Deal             @relation(fields: [dealId], references: [id], onDelete: Cascade)
+  programId         String?
+  beneficiaryUserId String
+  beneficiary       User             @relation("CommissionBeneficiary", fields: [beneficiaryUserId], references: [id])
+  level             Int
+  ruleId            String?
+  qualifyingBase    Int
+  calculatedAmount  Int
+  adjustmentAmount  Int              @default(0)
+  netAmount         Int
+  status            CommissionStatus @default(PENDING)
+  payoutId          String?
+  payout            AgentPayout?     @relation(fields: [payoutId], references: [id], onDelete: SetNull)
+  eventKey          String           @unique
+  notes             String?
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
+
+  @@index([beneficiaryUserId, status])
+  @@index([dealId])
+}
+
+enum UnitStatus {
+  VACANT
+  OCCUPIED
+  RESERVED
+  UNDER_MAINTENANCE
+}
+
+model Building {
+  unitInspections PropertyInspection[]
+  id              String               @id @default(cuid())
+  name            String
+  code            String?              @unique
+  address         String
+  city            String               @default("Dhaka")
+  area            String?
+  totalFloors     Int?
+  ownerName       String?
+  ownerPhone      String?
+  ownerEmail      String?
+  description     String?              @db.Text
+  coverImage      String?
+  isActive        Boolean              @default(true)
+  createdAt       DateTime             @default(now())
+  updatedAt       DateTime             @updatedAt
+
+  properties  Property[]
+  units       PropertyUnit[]
+  expenses    Expense[]
+  maintenance MaintenanceRequest[]
+}
+
+model PropertyUnit {
+  inspections PropertyInspection[]
+  id          String               @id @default(cuid())
+  buildingId  String?
+  building    Building?            @relation(fields: [buildingId], references: [id], onDelete: SetNull)
+  propertyId  String?
+  property    Property?            @relation(fields: [propertyId], references: [id], onDelete: SetNull)
+  unitNumber  String
+  floor       Int?
+  bedrooms    Int                  @default(0)
+  bathrooms   Int                  @default(0)
+  sizeSqft    Int?
+  monthlyRent Int                  @default(0)
+  salePrice   Int                  @default(0)
+  status      UnitStatus           @default(VACANT)
+  notes       String?
+  createdAt   DateTime             @default(now())
+  updatedAt   DateTime             @updatedAt
+
+  leases       Lease[]
+  applications RentalApplication[]
+  maintenance  MaintenanceRequest[]
+
+  @@unique([buildingId, unitNumber])
+  @@index([status])
+}
+
+model PropertyTypeConfig {
+  properties Property[]
+  id         String     @id @default(cuid())
+  name       String     @unique
+  slug       String     @unique
+  icon       String?
+  isActive   Boolean    @default(true)
+  sortOrder  Int        @default(0)
+}
+
+model PropertyCategory {
+  id          String             @id @default(cuid())
+  name        String
+  nameBn      String?
+  slug        String             @unique
+  description String?
+  icon        String?
+  parentId    String?
+  parent      PropertyCategory?  @relation("CategoryHierarchy", fields: [parentId], references: [id], onDelete: SetNull)
+  children    PropertyCategory[] @relation("CategoryHierarchy")
+  properties  Property[]
+  sortOrder   Int                @default(0)
+  isActive    Boolean            @default(true)
+  isPublished Boolean            @default(true)
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+
+  @@index([parentId, sortOrder])
+}
+
+model AmenityConfig {
+  id       String  @id @default(cuid())
+  name     String  @unique
+  category String? // "Security" | "Utilities" | "Lifestyle"
+  icon     String?
+  isActive Boolean @default(true)
+}
+
+enum ApplicationStatus {
+  SUBMITTED
+  SCREENING
+  APPROVED
+  REJECTED
+}
+
+enum LeaseStatus {
+  DRAFT
+  ACTIVE
+  EXPIRING_SOON
+  EXPIRED
+  TERMINATED
+  RENEWED
+}
+
+enum RentScheduleStatus {
+  UPCOMING
+  DUE
+  PARTIAL
+  PAID
+  OVERDUE
+  WAIVED
+}
+
+enum DepositStatus {
+  HELD
+  PARTIALLY_REFUNDED
+  REFUNDED
+  FORFEITED
+}
+
+model Tenant {
+  id               String   @id @default(cuid())
+  userId           String?  @unique
+  user             User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  fullName         String
+  phone            String
+  email            String?
+  nidNumber        String?
+  emergencyContact String?
+  occupation       String?
+  permanentAddress String?
+  isActive         Boolean  @default(true)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  applications RentalApplication[]
+  leases       Lease[]
+  maintenance  MaintenanceRequest[]
+}
+
+model RentalApplication {
+  lease         Lease?
+  id            String            @id @default(cuid())
+  unitId        String
+  unit          PropertyUnit      @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  tenantId      String?
+  tenant        Tenant?           @relation(fields: [tenantId], references: [id], onDelete: SetNull)
+  applicantName String
+  phone         String
+  email         String?
+  desiredMoveIn DateTime?
+  monthlyIncome Int?
+  notes         String?           @db.Text
+  status        ApplicationStatus @default(SUBMITTED)
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+}
+
+model Lease {
+  applicationId   String?            @unique
+  application     RentalApplication? @relation(fields: [applicationId], references: [id])
+  id              String             @id @default(cuid())
+  leaseNumber     String             @unique
+  unitId          String
+  unit            PropertyUnit       @relation(fields: [unitId], references: [id])
+  tenantId        String
+  tenant          Tenant             @relation(fields: [tenantId], references: [id])
+  startDate       DateTime
+  endDate         DateTime
+  monthlyRent     Int
+  securityDeposit Int                @default(0)
+  billingDay      Int                @default(5)
+  graceDays       Int                @default(5)
+  lateFeePercent  Float              @default(0)
+  status          LeaseStatus        @default(ACTIVE)
+  terms           String?            @db.Text
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+
+  schedules RentSchedule[]
+  deposits  SecurityDeposit[]
+  invoices  FinanceInvoice[]
+}
+
+model RentSchedule {
+  id          String             @id @default(cuid())
+  leaseId     String
+  lease       Lease              @relation(fields: [leaseId], references: [id], onDelete: Cascade)
+  dueDate     DateTime
+  periodLabel String // e.g. "2026-12"
+  amountDue   Int
+  amountPaid  Int                @default(0)
+  lateFee     Int                @default(0)
+  status      RentScheduleStatus @default(UPCOMING)
+  invoiceId   String?
+  createdAt   DateTime           @default(now())
+
+  @@unique([leaseId, periodLabel])
+  @@index([leaseId, dueDate])
+  @@index([status])
+}
+
+model SecurityDeposit {
+  id             String        @id @default(cuid())
+  leaseId        String
+  lease          Lease         @relation(fields: [leaseId], references: [id], onDelete: Cascade)
+  amountHeld     Int
+  amountRefunded Int           @default(0)
+  deductions     Int           @default(0)
+  status         DepositStatus @default(HELD)
+  notes          String?
+  receivedAt     DateTime      @default(now())
+  refundedAt     DateTime?
+}
+
+enum OfferStatus {
+  SUBMITTED
+  COUNTERED
+  ACCEPTED
+  REJECTED
+  WITHDRAWN
+}
+
+model Buyer {
+  id            String   @id @default(cuid())
+  userId        String?  @unique
+  fullName      String
+  phone         String
+  email         String?
+  budgetMin     Int?
+  budgetMax     Int?
+  preferredCity String?
+  notes         String?  @db.Text
+  referredById  String? // User ID of referrer
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  offers PropertyOffer[]
+  deals  Deal[]
+}
+
+model PropertyOffer {
+  deal        Deal?
+  id          String      @id @default(cuid())
+  propertyId  String
+  property    Property    @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  buyerId     String
+  buyer       Buyer       @relation(fields: [buyerId], references: [id], onDelete: Cascade)
+  agentId     String?
+  agent       TeamMember? @relation(fields: [agentId], references: [id], onDelete: SetNull)
+  offerAmount Int
+  notes       String?     @db.Text
+  status      OfferStatus @default(SUBMITTED)
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+}
+
+enum ActivityType {
+  CALL
+  WHATSAPP
+  EMAIL
+  FOLLOW_UP
+  VIEWING
+}
+
+model LeadActivity {
+  id          String       @id @default(cuid())
+  inquiryId   String?
+  inquiry     Inquiry?     @relation(fields: [inquiryId], references: [id], onDelete: Cascade)
+  propertyId  String?
+  agentId     String?
+  type        ActivityType @default(FOLLOW_UP)
+  title       String
+  notes       String?      @db.Text
+  scheduledAt DateTime
+  completedAt DateTime?
+  status      String       @default("PENDING") // PENDING | COMPLETED | CANCELLED
+  createdAt   DateTime     @default(now())
+}
+
+enum TicketPriority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+enum TicketStatus {
+  OPEN
+  ASSIGNED
+  IN_PROGRESS
+  RESOLVED
+  CLOSED
+}
+
+model Vendor {
+  id        String   @id @default(cuid())
+  name      String
+  company   String?
+  specialty String // Plumbing, Electrical, Civil, Painting, Security
+  phone     String
+  email     String?
+  address   String?
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  workOrders WorkOrder[]
+}
+
+model MaintenanceRequest {
+  id          String         @id @default(cuid())
+  ticketCode  String         @unique
+  buildingId  String?
+  building    Building?      @relation(fields: [buildingId], references: [id], onDelete: SetNull)
+  unitId      String?
+  unit        PropertyUnit?  @relation(fields: [unitId], references: [id], onDelete: SetNull)
+  propertyId  String?
+  property    Property?      @relation(fields: [propertyId], references: [id], onDelete: SetNull)
+  tenantId    String?
+  tenant      Tenant?        @relation(fields: [tenantId], references: [id], onDelete: SetNull)
+  title       String
+  description String         @db.Text
+  priority    TicketPriority @default(MEDIUM)
+  status      TicketStatus   @default(OPEN)
+  photos      String[]
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  workOrders WorkOrder[]
+}
+
+model WorkOrder {
+  id            String             @id @default(cuid())
+  requestId     String
+  request       MaintenanceRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  vendorId      String?
+  vendor        Vendor?            @relation(fields: [vendorId], references: [id], onDelete: SetNull)
+  scheduledDate DateTime?
+  completedDate DateTime?
+  estimatedCost Int                @default(0)
+  actualCost    Int                @default(0)
+  status        String             @default("PENDING") // PENDING | IN_PROGRESS | COMPLETED
+  notes         String?            @db.Text
+  createdAt     DateTime           @default(now())
+}
+
+model PropertyInspection {
+  building       Building?     @relation(fields: [buildingId], references: [id])
+  unit           PropertyUnit? @relation(fields: [unitId], references: [id])
+  repeatDays     Int?
+  previousId     String?       @unique
+  id             String        @id @default(cuid())
+  buildingId     String?
+  unitId         String?
+  inspectionType String // MOVE_IN | MOVE_OUT | ROUTINE | PREVENTIVE
+  scheduledDate  DateTime
+  completedDate  DateTime?
+  inspectorName  String?
+  checklist      Json?
+  status         String        @default("SCHEDULED")
+  createdAt      DateTime      @default(now())
+}
+
+enum InvoiceStatus {
+  DRAFT
+  ISSUED
+  PARTIAL
+  PAID
+  OVERDUE
+  VOID
+}
+
+enum PaymentMethod {
+  CASH
+  BANK_TRANSFER
+  BKASH
+  NAGAD
+  CARD_ONLINE
+  CHEQUE
+}
+
+model FinanceInvoice {
+  periodKey  String?       @unique
+  id         String        @id @default(cuid())
+  invoiceNo  String        @unique
+  category   String // RENT | BOOKING | SALE_INSTALLMENT | SERVICE_CHARGE | LATE_FEE
+  leaseId    String?
+  lease      Lease?        @relation(fields: [leaseId], references: [id], onDelete: SetNull)
+  dealId     String?
+  deal       Deal?         @relation(fields: [dealId], references: [id], onDelete: SetNull)
+  payerName  String
+  payerPhone String?
+  amount     Int
+  paidAmount Int           @default(0)
+  dueDate    DateTime
+  status     InvoiceStatus @default(ISSUED)
+  notes      String?
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+
+  payments FinancePayment[]
+}
+
+model FinancePayment {
+  originalId  String?
+  original    FinancePayment?  @relation("PaymentRefunds", fields: [originalId], references: [id])
+  refunds     FinancePayment[] @relation("PaymentRefunds")
+  id          String           @id @default(cuid())
+  receiptNo   String           @unique
+  invoiceId   String?
+  invoice     FinanceInvoice?  @relation(fields: [invoiceId], references: [id], onDelete: SetNull)
+  amount      Int
+  method      PaymentMethod    @default(BANK_TRANSFER)
+  referenceNo String?
+  isRefund    Boolean          @default(false)
+  paidAt      DateTime         @default(now())
+  notes       String?
+  createdAt   DateTime         @default(now())
+}
+
+model Expense {
+  workOrderId String?   @unique
+  id          String    @id @default(cuid())
+  buildingId  String?
+  building    Building? @relation(fields: [buildingId], references: [id], onDelete: SetNull)
+  category    String // MAINTENANCE | UTILITY | STAFF | MARKETING | TAX
+  title       String
+  amount      Int
+  incurredAt  DateTime  @default(now())
+  vendorName  String?
+  receiptUrl  String?
+  notes       String?
+  createdAt   DateTime  @default(now())
+}
+
+model CommunicationTemplate {
+  id        String   @id @default(cuid())
+  key       String   @unique // e.g. "rent_due_sms", "deal_closed_email", "commission_earned"
+  channel   String // EMAIL | SMS
+  name      String
+  subject   String?
+  body      String   @db.Text
+  isActive  Boolean  @default(true)
+  updatedAt DateTime @updatedAt
+}
+
+model CommunicationLog {
+  id        String   @id @default(cuid())
+  channel   String // EMAIL | SMS | SYSTEM
+  recipient String
+  subject   String?
+  body      String   @db.Text
+  status    String   @default("QUEUED") // QUEUED | SENT | FAILED
+  error     String?
+  createdAt DateTime @default(now())
+}
+
+model DealRefund {
+  id        String   @id
+  dealId    String
+  deal      Deal     @relation(fields: [dealId], references: [id])
+  amount    Int
+  createdAt DateTime @default(now())
+}
+
+model OperationsSettings {
+  agentGroups    String[] @default([])
+  id             String   @id @default("default")
+  graceDays      Int      @default(5)
+  billingDay     Int      @default(5)
+  lateFeePercent Float    @default(0)
+  currency       String   @default("BDT")
+  timeZone       String   @default("Asia/Dhaka")
+}
+
+model OperationSubmission {
+  id        String   @id
+  actor     String
+  action    String
+  createdAt DateTime @default(now())
+}
+
+enum NotificationCategory {
+  REGISTRATION
+  ORDER
+  INQUIRY
+  KYC
+  LISTING
+  REVIEW
+  DEAL
+  SYSTEM
+}
+
+model Notification {
+  id          String               @id @default(cuid())
+  recipientId String
+  actorId     String?
+  category    NotificationCategory @default(SYSTEM)
+  eventKey    String?
+  title       String
+  message     String
+  href        String?
+  entityType  String?
+  entityId    String?
+  isRead      Boolean              @default(false)
+  readAt      DateTime?
+  createdAt   DateTime             @default(now())
+
+  recipient User  @relation("NotificationRecipient", fields: [recipientId], references: [id], onDelete: Cascade)
+  actor     User? @relation("NotificationActor", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@unique([recipientId, eventKey])
+  @@index([recipientId, isRead, createdAt])
+  @@index([recipientId, category, createdAt])
+  @@index([actorId, createdAt])
+  @@index([createdAt])
+}

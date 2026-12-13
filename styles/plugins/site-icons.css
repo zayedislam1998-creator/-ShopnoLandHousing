@@ -1,0 +1,57 @@
+/*!
+ * Font Awesome Pro 6.4.2 by @fontawesome - https://fontawesome.com
+ * License - https://fontawesome.com/license (Commercial License)
+ * Copyright 2023 Fonticons, Inc.
+ */
+/* Only the icon classes used by public React components are loaded globally. */
+@font-face {
+  font-family: "Font Awesome 6 Pro";
+  font-weight: 900;
+  font-display: swap;
+  src: url("../fonts/fa-solid-900.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Font Awesome 6 Pro";
+  font-weight: 400;
+  font-display: swap;
+  src: url("../fonts/fa-regular-400.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Font Awesome 6 Brands";
+  font-weight: 400;
+  font-display: swap;
+  src: url("../fonts/fa-brands-400.woff2") format("woff2");
+}
+.fa, .fa-solid, .fa-regular, .fa-brands {
+  font-style: normal;
+  font-variant: normal;
+  line-height: 1;
+  display: inline-block;
+  -webkit-font-smoothing: antialiased;
+}
+.fa, .fa-solid { font-family: "Font Awesome 6 Pro"; font-weight: 900; }
+.fa-regular { font-family: "Font Awesome 6 Pro"; font-weight: 400; }
+.fa-brands { font-family: "Font Awesome 6 Brands"; font-weight: 400; }
+
+.fa-angle-down::before { content: "\f107"; }
+.fa-angle-left::before { content: "\f104"; }
+.fa-angle-right::before { content: "\f105"; }
+.fa-angle-up::before { content: "\f106"; }
+.fa-bars::before { content: "\f0c9"; }
+.fa-building::before { content: "\f1ad"; }
+.fa-chevron-down::before { content: "\f078"; }
+.fa-chevron-up::before { content: "\f077"; }
+.fa-envelope::before { content: "\f0e0"; }
+.fa-envelope-open-text::before { content: "\f658"; }
+.fa-facebook-f::before { content: "\f39e"; }
+.fa-house::before { content: "\f015"; }
+.fa-instagram::before { content: "\f16d"; }
+.fa-linkedin-in::before { content: "\f0e1"; }
+.fa-location-dot::before { content: "\f3c5"; }
+.fa-magnifying-glass::before { content: "\f002"; }
+.fa-phone::before { content: "\f095"; }
+.fa-phone-volume::before { content: "\f2a0"; }
+.fa-reply::before { content: "\f3e5"; }
+.fa-star::before { content: "\f005"; }
+.fa-xmark::before { content: "\f00d"; }
+.fa-youtube::before { content: "\f167"; }

@@ -1,0 +1,535 @@
+/* ==========================================================================
+   ShopnoLand Housing — Dedicated Mobile App UI & 2-Column Card System
+   Applies automatically below 992px / 768px without altering Desktop UI.
+   ========================================================================== */
+
+:root {
+  --app-bottom-height: 68px;
+  --app-accent: #ff5a1f;
+  --app-ink: #0f2928;
+  --app-target-size: 24px;
+}
+
+@media (pointer: coarse) {
+  :root {
+    --app-target-size: 44px;
+  }
+}
+
+/* ---------- 1. System Bars, Safe Area & Touch Targets ---------- */
+@media (max-width: 991.98px) {
+  html {
+    scroll-padding-bottom: calc(5.25rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* Keep footer copyright & BackToTop clear of the sticky bottom app dock */
+  .paginacontainer,
+  .progress-wrap {
+    bottom: calc(82px + env(safe-area-inset-bottom, 0px)) !important;
+    right: 14px !important;
+    width: 40px !important;
+    height: 40px !important;
+  }
+
+  .mobile-app-safe-spacer {
+    height: calc(var(--app-bottom-height) + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* Sticky App Top Bar */
+  .mobile-header.mobile-app-topbar {
+    position: sticky !important;
+    top: 0;
+    left: 0;
+    width: 100%;
+    padding: 8px 0 !important;
+    padding-top: max(8px, env(safe-area-inset-top, 0px)) !important;
+    background: rgba(255, 255, 255, 0.94);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-bottom: 1px solid rgba(15, 41, 40, 0.08);
+    box-shadow: 0 4px 18px rgba(15, 23, 42, 0.05);
+    z-index: 950 !important;
+  }
+
+  .mobile-app-topbar .mobile-logo img {
+    max-height: 36px !important;
+    width: auto;
+  }
+
+  .mobile-app-icon-btn {
+    min-width: 40px;
+    min-height: 40px;
+    border-radius: 50%;
+    border: 1px solid rgba(15, 41, 40, 0.1);
+    background: #f6f8f7;
+    color: var(--app-ink);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    transition: background-color 0.2s ease, transform 0.15s ease;
+  }
+
+  .mobile-app-icon-btn:active {
+    transform: scale(0.94);
+  }
+
+  .mobile-app-icon-btn--accent {
+    background: var(--app-ink);
+    color: #fff;
+    border-color: var(--app-ink);
+  }
+}
+
+/* ---------- 2. Mobile Sticky Bottom App Dock & Sheets ---------- */
+.mobile-app-bottom-dock {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 990;
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border-top: 1px solid rgba(15, 41, 40, 0.09);
+  box-shadow: 0 -6px 24px rgba(15, 23, 42, 0.08);
+  padding: 6px max(10px, env(safe-area-inset-right, 0px)) max(8px, env(safe-area-inset-bottom, 0px))
+    max(10px, env(safe-area-inset-left, 0px));
+}
+
+.mobile-app-dock-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  align-items: end;
+  gap: 2px;
+}
+
+.mobile-app-tab {
+  min-block-size: 44px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  border: 0;
+  background: transparent;
+  padding: 4px 2px;
+  color: #5a6665;
+  font-size: 11px;
+  font-weight: 500;
+  text-decoration: none;
+  border-radius: 10px;
+}
+
+.mobile-app-tab.is-active {
+  color: var(--app-accent);
+  font-weight: 700;
+}
+
+.mobile-app-tab i {
+  font-size: 16px;
+  line-height: 1;
+}
+
+.mobile-app-tab-fab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  border: 0;
+  background: transparent;
+  padding: 0 2px 4px;
+  color: var(--app-ink);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.mobile-app-tab-fab__circle {
+  width: 44px;
+  height: 44px;
+  margin-top: -18px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #ff6a2b 0%, #e0470b 100%);
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 17px;
+  box-shadow: 0 6px 16px rgba(224, 71, 11, 0.38);
+  border: 3px solid #fff;
+}
+
+/* Native Modal <dialog> Drawer & Bottom Sheets */
+dialog.mobile-app-dialog {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  max-width: none;
+  max-height: none;
+  width: 100%;
+  height: 100svh;
+  overflow: visible;
+}
+
+dialog.mobile-app-dialog::backdrop {
+  background: rgba(10, 22, 22, 0.52);
+  backdrop-filter: blur(3px);
+}
+
+.mobile-app-drawer-panel {
+  width: min(330px, 86vw);
+  height: 100svh;
+  background: #ffffff;
+  color: var(--app-ink);
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  box-shadow: 8px 0 32px rgba(0, 0, 0, 0.18);
+  padding: max(14px, env(safe-area-inset-top, 0px)) 16px max(24px, env(safe-area-inset-bottom, 0px));
+}
+
+.mobile-app-sheet-panel {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: #ffffff;
+  color: var(--app-ink);
+  border-top-left-radius: 20px;
+  border-top-right-radius: 20px;
+  padding: 12px 16px max(22px, env(safe-area-inset-bottom, 0px));
+  max-height: 85svh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  box-shadow: 0 -10px 36px rgba(0, 0, 0, 0.22);
+}
+
+.mobile-app-sheet-handle {
+  width: 42px;
+  height: 4px;
+  border-radius: 999px;
+  background: #d5dddd;
+  margin: 0 auto 12px;
+}
+
+/* Property Detail Sticky Conversion Bar */
+.mobile-property-sticky-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 995;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(16px);
+  border-top: 1px solid rgba(15, 41, 40, 0.12);
+  box-shadow: 0 -6px 24px rgba(15, 23, 42, 0.1);
+  padding: 10px 14px max(10px, env(safe-area-inset-bottom, 0px));
+}
+
+/* ---------- 3. Mobile Hero, Typography & Compact Section Spacing (<= 767.98px) ---------- */
+@media (max-width: 767.98px) {
+  /* Prevent mid-word splits like "ShopnoLan / d" */
+  h1,
+  h2,
+  h3 {
+    overflow-wrap: normal !important;
+    word-break: normal !important;
+    hyphens: none !important;
+    text-wrap: balance;
+  }
+
+  p,
+  li {
+    text-wrap: pretty;
+  }
+
+  .hero-header h1,
+  .hero4-section-area h1,
+  .hero3-section-area h1,
+  .hero2-section-area h1,
+  .hero1-section-area h1,
+  .hero-inner-section-area-sidebar h1 {
+    font-size: clamp(1.5rem, 6.2vw, 2.15rem) !important;
+    line-height: 1.2 !important;
+  }
+
+  .heading1 h2,
+  .heading2 h2,
+  .heading3 h2 {
+    font-size: clamp(1.25rem, 5vw, 1.65rem) !important;
+    line-height: 1.25 !important;
+  }
+
+  /* Compact Hero card & Search form on mobile */
+  .hero4-section-area {
+    margin: 8px 10px 0 !important;
+    border-radius: 16px !important;
+    padding: 26px 0 !important;
+    min-height: auto !important;
+  }
+
+  .hero-inner-section-area-sidebar {
+    padding: 44px 0 36px !important;
+  }
+
+  .property-tab-section4,
+  .property-tab-section {
+    padding: 12px !important;
+    margin-top: 18px !important;
+    border-radius: 14px !important;
+  }
+
+  .property-tab-section4 .actions,
+  .property-tab-section .actions {
+    gap: 8px !important;
+  }
+
+  .property-tab-section4 .actions button,
+  .property-tab-section4 .actions a {
+    min-block-size: 42px;
+    font-size: 13px !important;
+    padding: 8px 12px !important;
+  }
+
+  /* Compact vertical rhythm between sections */
+  .sp1 {
+    padding: 36px 0 !important;
+  }
+
+  .sp2 {
+    padding: 32px 0 !important;
+  }
+
+  .space100 {
+    height: 26px !important;
+  }
+
+  .space60,
+  .space-margin60 {
+    height: 20px !important;
+    margin-bottom: 20px !important;
+  }
+
+  .space40,
+  .space32,
+  .space24 {
+    height: 14px !important;
+  }
+
+  /* ---------- 4. Universal 2-Column App Card Grids on Mobile ---------- */
+  /* Featured Properties & Property Catalog Grids (Keep List View col-12 intact) */
+  .properties-section-area .property-feature-slider .row:has(.property-single-boxarea),
+  .properties2-section-area .property-feature-slider .row:has(.property-single-boxarea),
+  .properties3-section-area .property-feature-slider .row:has(.property-single-boxarea),
+  .properties4-section-area .row:has(> [class*="col-md-6"] .property-single-boxarea) {
+    --bs-gutter-x: 10px;
+    --bs-gutter-y: 12px;
+  }
+
+  .properties-section-area .property-feature-slider .row > .col-md-6,
+  .properties2-section-area .property-feature-slider .row > .col-md-6,
+  .properties3-section-area .property-feature-slider .row > .col-md-6,
+  .properties4-section-area .row > .col-md-6:has(.property-single-boxarea) {
+    width: 50% !important;
+    flex: 0 0 50% !important;
+    max-width: 50% !important;
+    margin-bottom: 0 !important;
+  }
+
+  .property-single-boxarea {
+    border-radius: 12px !important;
+    margin-bottom: 0 !important;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+  }
+
+  .property-single-boxarea .img1,
+  .property-single-boxarea .img1 img {
+    height: 118px !important;
+    object-fit: cover !important;
+  }
+
+  .property-single-boxarea .category-list {
+    top: 8px !important;
+    left: 8px !important;
+    gap: 4px !important;
+  }
+
+  .property-single-boxarea .category-list li a {
+    font-size: 10px !important;
+    padding: 3px 7px !important;
+  }
+
+  .property-single-boxarea .content-area {
+    padding: 10px !important;
+  }
+
+  .property-single-boxarea .content-area .head {
+    font-size: 13.5px !important;
+    line-height: 1.3 !important;
+    display: -webkit-box !important;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    min-height: 35px;
+  }
+
+  .property-single-boxarea .content-area p {
+    font-size: 11.5px !important;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-bottom: 0 !important;
+  }
+
+  .property-single-boxarea .content-area ul {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 6px 10px !important;
+    padding: 6px 0 !important;
+  }
+
+  .property-single-boxarea .content-area ul li a {
+    font-size: 11px !important;
+  }
+
+  .property-single-boxarea .content-area .btn-area {
+    flex-wrap: wrap !important;
+    gap: 6px !important;
+    padding-top: 6px !important;
+  }
+
+  .property-single-boxarea .content-area .nm-btn a {
+    font-size: 12.5px !important;
+    padding: 4px 8px !important;
+  }
+
+  /* Agents / Team 2-Column Mobile Cards */
+  .team1-section-area .row:has(.team-widget-boxarea),
+  .team3-section-area .row:has(.team-single-boxarea),
+  .team4-section-area .row:has(.team3-boxarea) {
+    --bs-gutter-x: 10px;
+    --bs-gutter-y: 12px;
+  }
+
+  .team1-section-area .row > .col-md-6,
+  .team3-section-area .row > .col-md-6,
+  .team4-section-area .row > .col-md-6 {
+    width: 50% !important;
+    flex: 0 0 50% !important;
+    max-width: 50% !important;
+  }
+
+  .team-widget-boxarea .img1 img,
+  .team-single-boxarea .img1 img,
+  .team3-boxarea .img1 img {
+    height: 155px !important;
+    width: 100% !important;
+    object-fit: cover !important;
+  }
+
+  .team-widget-boxarea .content-area,
+  .team-single-boxarea .content-area,
+  .team3-boxarea .content-area {
+    padding: 10px !important;
+  }
+
+  .team-widget-boxarea .content-area a,
+  .team-single-boxarea .content-area a,
+  .team3-boxarea .content-area a {
+    font-size: 14px !important;
+  }
+
+  .team-widget-boxarea .content-area p,
+  .team-single-boxarea .content-area p,
+  .team3-boxarea .content-area p {
+    font-size: 12px !important;
+  }
+
+  /* Services, Work Steps, Project Steps, Gallery, Blog & Reviews -> 2-Column Mobile Grids */
+  .work3-section-area .row > .col-md-6,
+  .project1-section-area .row > .col-md-6,
+  .project4-section-area .row > .col-md-6,
+  .blog-section-area .row > .col-md-6,
+  .blog-inner-section .row > .col-md-6,
+  .location-section-area .row > .col-md-6,
+  .mobile-two-col-grid > [class*="col-"] {
+    width: 50% !important;
+    flex: 0 0 50% !important;
+    max-width: 50% !important;
+  }
+
+  .work3-section-area .row,
+  .project1-section-area .row,
+  .project4-section-area .row,
+  .blog-section-area .row,
+  .blog-inner-section .row,
+  .location-section-area .row,
+  .mobile-two-col-grid {
+    --bs-gutter-x: 10px;
+    --bs-gutter-y: 12px;
+  }
+
+  .work-single-boxarea .img1 img,
+  .project-featured-box .img1 img,
+  .gallery-boxarea .img1 img {
+    height: 120px !important;
+    width: 100%;
+    object-fit: cover !important;
+  }
+
+  .work-single-boxarea .content h3 {
+    width: 34px !important;
+    height: 34px !important;
+    line-height: 34px !important;
+    font-size: 15px !important;
+  }
+
+  .work-single-boxarea .content a,
+  .project-featured-box .btn-area a {
+    font-size: 13px !important;
+  }
+
+  .blog-single-boxarea .img1 img {
+    height: 112px !important;
+    width: 100%;
+    object-fit: cover !important;
+  }
+
+  .blog-single-boxarea .content-area {
+    padding: 10px !important;
+  }
+
+  .blog-single-boxarea .content-area .head {
+    font-size: 13.5px !important;
+    line-height: 1.3 !important;
+  }
+
+  /* About Stats & Counters compact */
+  .counter-boxes .counter-boxarea {
+    padding: 12px 6px !important;
+  }
+
+  .counter-boxes .counter-boxarea h2 {
+    font-size: 22px !important;
+  }
+
+  .counter-boxes .counter-boxarea p {
+    font-size: 11.5px !important;
+  }
+
+  /* Footer compact 2-col links on mobile */
+  .footer1-section-area .row > .col-md-6,
+  .footer2-section-area .row > .col-md-6,
+  .footer3-section-area .row > .col-md-6,
+  .footer4-section-area .row > .col-md-6 {
+    margin-bottom: 18px;
+  }
+
+  .footer4-section-area .footer-others-section .footer-widget-section {
+    padding: 18px 14px !important;
+    gap: 12px;
+  }
+}
