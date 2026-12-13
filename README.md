@@ -51,7 +51,7 @@ Next.js 16.4.6 · React 19.3.1 · NextAuth 4.24.15 · Prisma 6.19.3 · TypeScrip
 
 **Environment keys** in `.env.example`
 
-`DATABASE_URL`, `NEXTAUTH_URL`, `NEXTAUTH_SECRET`, `KYC_ENCRYPTION_KEY`, `RESEND_API_KEY`, `PASSWORD_RESET_FROM`.
+`DATABASE_URL`.
 
 <details>
 <summary>Staff pages, HTTP handlers and redirects</summary>

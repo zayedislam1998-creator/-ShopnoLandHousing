@@ -8,7 +8,7 @@
         "context:check": "node scripts/context.mjs --check",
         "predev": "node scripts/context.mjs --auto",
         "dev": "next dev",
-        "build": "next build",
+        "build": "prisma generate && next build",
         "start": "next start",
         "lint": "eslint app admin components features lib scripts utils proxy.ts",
         "db:push": "prisma db push",
