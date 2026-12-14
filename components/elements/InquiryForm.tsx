@@ -1,5 +1,6 @@
 'use client'
 
+import { notifyAdminNotificationsUpdated } from '@/components/common/ContentUpdateListener'
 import { useSession } from 'next-auth/react'
 import { useId, useState } from 'react'
 
@@ -62,6 +63,7 @@ export default function InquiryForm({
       const data = await res.json()
       if (!res.ok) throw new Error(data.error || 'Could not send message')
 
+      notifyAdminNotificationsUpdated()
       setFeedback({ type: 'success', text: 'Thank you! Your request has been received. Our team will contact you shortly.' })
       setFirstName('')
       setLastName('')

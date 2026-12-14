@@ -23,5 +23,5 @@ export async function GET(request: NextRequest) {
     offset: (Math.min(10000, Math.max(1, Number.parseInt(searchParams.get('page') ?? '', 10) || 1)) - 1) * limit,
   })
 
-  return NextResponse.json({ items, total: items.length })
+  return NextResponse.json({ items, total: items.length }, { headers: { 'Cache-Control': 'no-store' } })
 }

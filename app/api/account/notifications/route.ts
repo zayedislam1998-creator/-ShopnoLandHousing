@@ -30,7 +30,7 @@ export async function GET(request: NextRequest) {
     offset: Number.isFinite(offset) ? offset : 0,
   })
 
-  return NextResponse.json(result)
+  return NextResponse.json(result, { headers: { 'Cache-Control': 'private, no-store' } })
 }
 
 export async function PATCH(request: NextRequest) {
@@ -49,5 +49,5 @@ export async function PATCH(request: NextRequest) {
     isRead: typeof body.isRead === 'boolean' ? body.isRead : true,
   })
 
-  return NextResponse.json(result)
+  return NextResponse.json(result, { headers: { 'Cache-Control': 'private, no-store' } })
 }

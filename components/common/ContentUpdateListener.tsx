@@ -1,28 +1,101 @@
 'use client'
 
-import { useRouter } from 'next/navigation'
-import { useEffect } from 'react'
+import { usePathname, useRouter } from 'next/navigation'
+import { useEffect, useRef } from 'react'
 
-const CHANNEL_NAME = 'shopnoland:content-updated'
+const CONTENT_CHANNEL = 'shopnoland:content-updated'
+const CONTENT_STORAGE_KEY = 'shopnoland:content-updated-at'
+
+export const NOTIFICATIONS_CHANNEL = 'shopnoland:notifications-updated'
+export const NOTIFICATIONS_STORAGE_KEY = 'shopnoland:notifications-updated-at'
+
+function broadcastSignal(channelName: string, storageKey: string) {
+  if (typeof window === 'undefined') return
+  const now = String(Date.now())
+  try {
+    window.localStorage.setItem(storageKey, now)
+  } catch {
+    // Ignore storage quota/private-mode restrictions
+  }
+  if (typeof BroadcastChannel !== 'undefined') {
+    const channel = new BroadcastChannel(channelName)
+    channel.postMessage({ type: 'refresh', at: Number(now) })
+    channel.close()
+  }
+}
 
 export function notifySiteContentUpdated() {
-  if (typeof window === 'undefined' || typeof BroadcastChannel === 'undefined') return
-  const channel = new BroadcastChannel(CHANNEL_NAME)
-  channel.postMessage({ type: 'refresh', at: Date.now() })
-  channel.close()
+  broadcastSignal(CONTENT_CHANNEL, CONTENT_STORAGE_KEY)
+}
+
+export function notifyAdminNotificationsUpdated() {
+  broadcastSignal(NOTIFICATIONS_CHANNEL, NOTIFICATIONS_STORAGE_KEY)
+}
+
+function readTimestamp(key: string): number {
+  if (typeof window === 'undefined') return 0
+  try {
+    return Number(window.localStorage.getItem(key) || 0) || 0
+  } catch {
+    return 0
+  }
 }
 
 export default function ContentUpdateListener() {
   const router = useRouter()
+  const pathname = usePathname()
+  const lastSeenAt = useRef<number>(0)
+  const mountedPath = useRef<string | null>(null)
 
   useEffect(() => {
-    if (typeof BroadcastChannel === 'undefined') return
-    const channel = new BroadcastChannel(CHANNEL_NAME)
-    channel.onmessage = () => {
+    lastSeenAt.current = Date.now()
+    const triggerRefresh = () => {
+      lastSeenAt.current = Date.now()
       router.refresh()
     }
-    return () => channel.close()
+
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === CONTENT_STORAGE_KEY) {
+        triggerRefresh()
+      }
+    }
+
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (event.persisted || readTimestamp(CONTENT_STORAGE_KEY) > lastSeenAt.current) {
+        triggerRefresh()
+      }
+    }
+
+    window.addEventListener('storage', onStorage)
+    window.addEventListener('pageshow', onPageShow)
+
+    let channel: BroadcastChannel | null = null
+    if (typeof BroadcastChannel !== 'undefined') {
+      channel = new BroadcastChannel(CONTENT_CHANNEL)
+      channel.onmessage = () => {
+        triggerRefresh()
+      }
+    }
+
+    return () => {
+      window.removeEventListener('storage', onStorage)
+      window.removeEventListener('pageshow', onPageShow)
+      channel?.close()
+    }
   }, [router])
+
+  useEffect(() => {
+    if (mountedPath.current === null) {
+      mountedPath.current = pathname
+      return
+    }
+    if (mountedPath.current === pathname) return
+    mountedPath.current = pathname
+    if (readTimestamp(CONTENT_STORAGE_KEY) > lastSeenAt.current) {
+      lastSeenAt.current = Date.now()
+      router.refresh()
+    }
+  }, [pathname, router])
 
   return null
 }

@@ -118,9 +118,12 @@ export async function PUT(request: NextRequest, context: RouteContext) {
       })
     })
 
-    invalidateTags(CACHE_TAGS.properties)
+    invalidateTags(CACHE_TAGS.properties, CACHE_TAGS.gadgets)
+    revalidatePath('/', 'layout')
     revalidatePath('/')
     revalidatePath('/properties')
+    revalidatePath('/about-us')
+    revalidatePath('/our-service')
     revalidatePath('/sidebar-grid')
     revalidatePath('/sidebar-list')
     revalidatePath(`/properties/${updated.slug}`)
@@ -154,9 +157,12 @@ export async function DELETE(_request: NextRequest, context: RouteContext) {
   const { id } = await context.params
   await prisma.property.delete({ where: { id } })
 
-  invalidateTags(CACHE_TAGS.properties)
+  invalidateTags(CACHE_TAGS.properties, CACHE_TAGS.gadgets)
+  revalidatePath('/', 'layout')
   revalidatePath('/')
   revalidatePath('/properties')
+  revalidatePath('/about-us')
+  revalidatePath('/our-service')
   revalidatePath('/sidebar-grid')
   revalidatePath('/sidebar-list')
 

@@ -1,5 +1,7 @@
+import { revalidatePath } from 'next/cache'
 import { Prisma } from '@prisma/client'
 import { getCurrentUser, isStaffRole } from './auth'
+import { CACHE_TAGS, invalidateTags } from './cache-tags'
 import { prisma } from './prisma'
 import { sanitizeFolderName, getMediaUsageMap, syncPublicMediaAssets } from './media'
 import { MediaError, memberLibrary, saveUploadedImages, siteLibrary, type Library } from './media-upload'
@@ -68,6 +70,10 @@ async function handle(request: Request, scope: Library['scope'], action: Action,
       ...(typeof body.altText === 'string' ? { altText: body.altText.trim().slice(0, 500) } : {}),
       ...(typeof body.folder === 'string' ? { folder: sanitizeFolderName(body.folder) } : {}),
     } })
+    if (scope === 'site') {
+      invalidateTags(CACHE_TAGS.properties, CACHE_TAGS.gadgets, CACHE_TAGS.siteSettings)
+      revalidatePath('/', 'layout')
+    }
     return json({ item })
   }
   if (asset.source === 'theme') throw new MediaError('Built-in theme files are protected.', 409)

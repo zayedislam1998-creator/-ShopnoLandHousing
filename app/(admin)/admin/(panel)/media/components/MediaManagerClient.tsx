@@ -1,5 +1,6 @@
 'use client'
 
+import { notifySiteContentUpdated } from '@/components/common/ContentUpdateListener'
 import OptimizeImages, { canOptimize } from '@/components/media/OptimizeImages'
 import { useCallback, useEffect, useState } from 'react'
 import { Badge, Button, Card, CardBody, CardFooter, CardHeader, Col, Form, InputGroup, Modal, Pagination, Row, Spinner } from 'react-bootstrap'
@@ -129,6 +130,7 @@ export default function MediaManagerClient({ personal = false }: { personal?: bo
         }),
       })
       if (!res.ok) throw new Error('Update failed')
+      if (!personal) notifySiteContentUpdated()
       toast.success('Media details updated')
       setEditingItem(null)
       await fetchMedia(activeFolder, search, page)

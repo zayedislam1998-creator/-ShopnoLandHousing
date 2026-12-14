@@ -1,5 +1,6 @@
 'use client'
 
+import { notifyAdminNotificationsUpdated } from '@/components/common/ContentUpdateListener'
 import PageTitle from '@admin/components/PageTitle'
 import IconifyIcon from '@admin/components/wrappers/IconifyIcon'
 import Link from 'next/link'
@@ -94,6 +95,7 @@ export default function NotificationsCenterClient({ isAdmin }: { isAdmin: boolea
       if (typeof data.unreadCount === 'number' && scope === 'mine') {
         setUnreadCount(data.unreadCount)
       }
+      notifyAdminNotificationsUpdated()
     }
   }
 
@@ -105,6 +107,7 @@ export default function NotificationsCenterClient({ isAdmin }: { isAdmin: boolea
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ markAll: true, isRead: true, allRecipients: scope === 'all' }),
     })
+    notifyAdminNotificationsUpdated()
     setReload((v) => v + 1)
   }
 

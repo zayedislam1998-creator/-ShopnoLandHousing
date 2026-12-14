@@ -156,9 +156,12 @@ export async function POST(request: NextRequest) {
       include: propertyInclude,
     })
 
-    invalidateTags(CACHE_TAGS.properties)
+    invalidateTags(CACHE_TAGS.properties, CACHE_TAGS.gadgets)
+    revalidatePath('/', 'layout')
     revalidatePath('/')
     revalidatePath('/properties')
+    revalidatePath('/about-us')
+    revalidatePath('/our-service')
     revalidatePath('/sidebar-grid')
     revalidatePath('/sidebar-list')
 

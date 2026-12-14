@@ -10,6 +10,7 @@ import {
   UploadCloud,
   UserCheck,
 } from 'lucide-react'
+import { notifyAdminNotificationsUpdated } from '@/components/common/ContentUpdateListener'
 import Link from 'next/link'
 import { useEffect, useState, type FormEvent } from 'react'
 import { KYC_IMAGE_LIMIT, KYC_STATUS_LABEL, type KycSummary } from '@/lib/kyc-shared'
@@ -298,6 +299,7 @@ export default function AccountKyc({
               : 'Could not submit your documents. Please try again.'),
         )
       }
+      notifyAdminNotificationsUpdated()
       onSubmitted(data.application)
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : 'Could not submit your documents. Please try again.')

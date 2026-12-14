@@ -1,3 +1,4 @@
+import { revalidatePath } from 'next/cache'
 import { CACHE_TAGS, invalidateTags } from './cache-tags'
 import sharp from 'sharp'
 import { prisma } from './prisma'
@@ -55,5 +56,6 @@ export async function optimizeImage(library: Library, body: Record<string, unkno
     await tx.mediaContent.update({ where: { assetId: id }, data: { bytes: new Uint8Array(result), sha256 } })
   })
   invalidateTags(CACHE_TAGS.properties, CACHE_TAGS.gadgets, CACHE_TAGS.siteSettings)
+  revalidatePath('/', 'layout')
   return { ...stats, savedId: id }
 }

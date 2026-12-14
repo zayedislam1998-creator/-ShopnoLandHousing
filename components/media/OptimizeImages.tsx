@@ -1,5 +1,6 @@
 'use client'
 
+import { notifySiteContentUpdated } from '@/components/common/ContentUpdateListener'
 import { useEffect, useState } from 'react'
 import { Button, Form, Modal, Spinner } from 'react-bootstrap'
 import { formatBytes } from '@/lib/media-types'
@@ -63,6 +64,7 @@ export default function OptimizeImages({ items, endpoint, onClose, onSaved }: {
     }
     setSaving(false)
     setDone(true)
+    if (replace) notifySiteContentUpdated()
     onSaved()
   }
 

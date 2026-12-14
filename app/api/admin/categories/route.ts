@@ -61,9 +61,11 @@ export async function POST(request: NextRequest) {
       },
     })
 
-    invalidateTags(CACHE_TAGS.properties)
+    invalidateTags(CACHE_TAGS.properties, CACHE_TAGS.gadgets)
+    revalidatePath('/', 'layout')
     revalidatePath('/')
     revalidatePath('/properties')
+    revalidatePath('/our-service')
     return NextResponse.json({ item: created }, { status: 201 })
   } catch (err) {
     return NextResponse.json(
@@ -94,6 +96,12 @@ export async function PATCH(request: NextRequest) {
         ...(typeof body.isActive === 'boolean' ? { isActive: body.isActive } : {}),
       },
     })
+
+    invalidateTags(CACHE_TAGS.properties, CACHE_TAGS.gadgets)
+    revalidatePath('/', 'layout')
+    revalidatePath('/')
+    revalidatePath('/properties')
+    revalidatePath('/our-service')
 
     return NextResponse.json({ item: updated })
   } catch (err) {

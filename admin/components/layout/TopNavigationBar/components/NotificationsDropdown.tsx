@@ -1,8 +1,10 @@
 'use client'
 
+import { NOTIFICATIONS_CHANNEL, NOTIFICATIONS_STORAGE_KEY } from '@/components/common/ContentUpdateListener'
 import IconifyIcon from '@admin/components/wrappers/IconifyIcon'
 import Link from 'next/link'
-import { useState } from 'react'
+import { usePathname } from 'next/navigation'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Col, Dropdown, DropdownMenu, DropdownToggle, Row } from 'react-bootstrap'
 
 export type BellNotificationItem = {
@@ -33,10 +35,62 @@ export default function NotificationsDropdown({
   initialItems: BellNotificationItem[]
   initialUnreadCount: number
 }) {
+  const pathname = usePathname()
+  const mountedPath = useRef<string | null>(null)
   const [items, setItems] = useState<BellNotificationItem[]>(initialItems)
   const [unreadCount, setUnreadCount] = useState<number>(initialUnreadCount)
   const [filter, setFilter] = useState<'all' | 'unread' | 'read'>('all')
   const [busy, setBusy] = useState(false)
+
+  const refreshNotifications = useCallback(async (sync = true) => {
+    try {
+      const res = await fetch(`/api/admin/notifications?limit=12${sync ? '' : '&sync=0'}`, {
+        cache: 'no-store',
+      })
+      if (!res.ok) return
+      const data = await res.json()
+      if (Array.isArray(data.items)) {
+        setItems(data.items)
+      }
+      if (typeof data.unreadCount === 'number') {
+        setUnreadCount(data.unreadCount)
+      }
+    } catch {
+      // Keep current bell state on transient error
+    }
+  }, [])
+
+  useEffect(() => {
+    if (mountedPath.current === null) {
+      mountedPath.current = pathname
+      return
+    }
+    if (mountedPath.current === pathname) return
+    mountedPath.current = pathname
+    void refreshNotifications(false)
+  }, [pathname, refreshNotifications])
+
+  useEffect(() => {
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === NOTIFICATIONS_STORAGE_KEY) {
+        void refreshNotifications(true)
+      }
+    }
+    window.addEventListener('storage', onStorage)
+
+    let channel: BroadcastChannel | null = null
+    if (typeof BroadcastChannel !== 'undefined') {
+      channel = new BroadcastChannel(NOTIFICATIONS_CHANNEL)
+      channel.onmessage = () => {
+        void refreshNotifications(true)
+      }
+    }
+
+    return () => {
+      window.removeEventListener('storage', onStorage)
+      channel?.close()
+    }
+  }, [refreshNotifications])
 
   const markRead = async (id: string) => {
     const target = items.find((i) => i.id === id)
@@ -83,7 +137,14 @@ export default function NotificationsDropdown({
   })
 
   return (
-    <Dropdown className="topbar-item">
+    <Dropdown
+      className="topbar-item"
+      onToggle={(isOpen) => {
+        if (isOpen) {
+          void refreshNotifications(true)
+        }
+      }}
+    >
       <DropdownToggle
         as="a"
         type="button"

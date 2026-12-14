@@ -29,6 +29,7 @@ const Notifications = async ({ userId, canReviewKyc }: { userId: string; canRevi
 
   return (
     <NotificationsDropdown
+      key={`${initialUnreadCount}:${initialItems[0]?.id ?? 'none'}`}
       initialItems={initialItems}
       initialUnreadCount={initialUnreadCount}
     />
