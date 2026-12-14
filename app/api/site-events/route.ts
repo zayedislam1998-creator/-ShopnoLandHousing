@@ -56,14 +56,10 @@ export async function GET(request: NextRequest) {
       }
 
       const unsubscribe = subscribeLiveEvents(onEvent)
-      const keepalive = setInterval(() => {
-        send(': keepalive\n\n')
-      }, 25000)
 
       const cleanup = () => {
         if (closed) return
         closed = true
-        clearInterval(keepalive)
         unsubscribe()
         try {
           controller.close()
