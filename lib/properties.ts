@@ -215,7 +215,7 @@ export type PublicPropertyFilters = {
   offset?: number
 }
 
-export async function getPublicProperties(params?: PublicPropertyFilters): Promise<PropertyDTO[]> {
+export function buildPublicPropertyWhere(params?: PublicPropertyFilters): Prisma.PropertyWhereInput {
   const where: Prisma.PropertyWhereInput = {
     isPublished: true,
   }
@@ -258,8 +258,12 @@ export async function getPublicProperties(params?: PublicPropertyFilters): Promi
     ]
   }
 
+  return where
+}
+
+export async function getPublicProperties(params?: PublicPropertyFilters): Promise<PropertyDTO[]> {
   const rows = await prisma.property.findMany({
-    where,
+    where: buildPublicPropertyWhere(params),
     include: propertyInclude,
     orderBy: [{ isFeatured: 'desc' }, { sortOrder: 'asc' }, { createdAt: 'desc' }, { id: 'desc' }],
     take: params?.limit ?? 24,
@@ -269,11 +273,32 @@ export async function getPublicProperties(params?: PublicPropertyFilters): Promi
   return rows.map(serializeProperty)
 }
 
-export const getCachedPublicProperties = cachedQuery(
+export async function countPublicProperties(params?: PublicPropertyFilters): Promise<number> {
+  return prisma.property.count({ where: buildPublicPropertyWhere(params) })
+}
+
+const getCachedPublicPropertiesBase = cachedQuery(
   async (params?: PublicPropertyFilters): Promise<PropertyDTO[]> => getPublicProperties(params),
   ['public-properties'],
   [CACHE_TAGS.properties],
 )
+
+const countCachedPublicPropertiesBase = cachedQuery(
+  async (params?: PublicPropertyFilters): Promise<number> => countPublicProperties(params),
+  ['public-properties-count'],
+  [CACHE_TAGS.properties],
+)
+
+export async function getCachedPublicProperties(params?: PublicPropertyFilters): Promise<PropertyDTO[]> {
+  // Bypass Data Cache for arbitrary keyword searches to avoid unbounded cache key growth.
+  if (params?.q?.trim()) return getPublicProperties(params)
+  return getCachedPublicPropertiesBase(params)
+}
+
+export async function countCachedPublicProperties(params?: PublicPropertyFilters): Promise<number> {
+  if (params?.q?.trim()) return countPublicProperties(params)
+  return countCachedPublicPropertiesBase(params)
+}
 
 export const getCachedPublishedPropertyBySlug = cachedQuery(
   async (slug: string): Promise<PropertyDTO | null> => {

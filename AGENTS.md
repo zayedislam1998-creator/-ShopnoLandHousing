@@ -7,7 +7,7 @@ Next.js 16.4.6 · React 19.3.1 · NextAuth 4.24.15 · Prisma 6.19.3 · TypeScrip
 
 14 site pages · 34 staff and sign-in pages · 50 route handlers · 33 redirect paths
 
-`postgresql` · 49 models · 7 migrations · Roles `ADMIN`, `AGENT`, `VENDOR`, `CUSTOMER`
+`postgresql` · 50 models · 9 migrations · Roles `ADMIN`, `AGENT`, `VENDOR`, `CUSTOMER`
 
 Operations groups `inventory`, `rentals`, `sales`, `crm`, `maintenance`, `finance`, `communication`, `reports`, `configuration`.
 <!-- context:end -->
@@ -27,6 +27,12 @@ Operations groups `inventory`, `rentals`, `sales`, `crm`, `maintenance`, `financ
 `requireAdminUser()` accepts staff roles, including agents. `requireOperationsAdmin()` checks for an active administrator in the database. Operations also have group permissions. The menu alone cannot establish access.
 
 For version-specific Next.js questions, the installed guides live under `node_modules/next/dist/docs/`. [TypeScript aliases](tsconfig.json) map `@/` to the root and `@admin/` to `admin/`.
+
+## Architectural guardrails
+
+- **Single `.env` variable (`DATABASE_URL`):** `.env` and hosting environments require only `DATABASE_URL`. Never add required `NEXTAUTH_SECRET`, `NEXTAUTH_URL`, `KYC_ENCRYPTION_KEY`, `RESEND_API_KEY`, or SMTP env vars; auth secrets, KYC encryption keys, and SMTP configuration are managed in PostgreSQL (`ServerConfig` via `lib/server-config.ts`) and Admin Site Settings.
+- **On-demand Next.js caching only:** Keep `cachedQuery` (`lib/cache-query.ts`) with `revalidateTag(..., { expire: 0 })` and `revalidatePath(...)` (`lib/cache-tags.ts`) on mutations. Never add SSE (`EventSource`), WebSockets, `pg LISTEN/NOTIFY`, polling timers, or auto-reload listeners.
+- **Origin & DNS:** Resolve canonical/redirect origins dynamically from `NEXTAUTH_URL` (if explicitly set) or request `Host` / `X-Forwarded-Proto` headers. Do not hardcode `localhost:3000` in production redirects or add manual IPv6/DNS workarounds.
 
 ## Keeping context current
 

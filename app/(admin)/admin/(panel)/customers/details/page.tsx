@@ -1,4 +1,5 @@
 import PageTitle from '@admin/components/PageTitle'
+import { getCurrentUser } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
 import type { Metadata } from 'next'
 import Link from 'next/link'
@@ -12,11 +13,12 @@ export default async function CustomerDetailsPage({
 }: {
   searchParams: Promise<{ id?: string }>
 }) {
-  const { id } = await searchParams
+  const [{ id }, staffUser] = await Promise.all([searchParams, getCurrentUser()])
+  const isAdmin = staffUser?.role === 'ADMIN'
 
   const customer = id
-    ? await prisma.user.findUnique({
-        where: { id },
+    ? await prisma.user.findFirst({
+        where: { id, role: { in: ['CUSTOMER', 'VENDOR'] } },
         include: {
           referredBy: { select: { id: true, firstName: true, lastName: true, referralCode: true } },
           referrals: { select: { id: true, firstName: true, lastName: true, email: true, referralCode: true } },
@@ -88,35 +90,39 @@ export default async function CustomerDetailsPage({
                 {customer.referredBy ? `${customer.referredBy.firstName} ${customer.referredBy.lastName}` : 'Direct'}
               </div>
               <div className="mb-2"><strong>Saved Favorites:</strong> {customer.favorites.length}</div>
-              <div className="mb-0"><strong>Total Paid / Spent:</strong> ৳{totalSpent.toLocaleString('en-US')}</div>
+              {isAdmin && (
+                <div className="mb-0"><strong>Total Paid / Spent:</strong> ৳{totalSpent.toLocaleString('en-US')}</div>
+              )}
             </CardBody>
           </Card>
         </Col>
         <Col lg={8}>
-          <Card className="mb-3">
-            <CardHeader><h5 className="mb-0">Deals &amp; Purchases ({customer.dealsAsBuyer.length})</h5></CardHeader>
-            <CardBody>
-              {customer.dealsAsBuyer.length === 0 ? (
-                <p className="text-muted mb-0">0 completed deals recorded yet.</p>
-              ) : (
-                <div className="table-responsive">
-                  <table className="table table-sm mb-0">
-                    <thead><tr><th>Deal #</th><th>Property</th><th>Amount</th><th>Status</th></tr></thead>
-                    <tbody>
-                      {customer.dealsAsBuyer.map((d) => (
-                        <tr key={d.id}>
-                          <td>{d.dealNumber}</td>
-                          <td>{d.property?.title || '—'}</td>
-                          <td>৳{d.dealAmount.toLocaleString('en-US')}</td>
-                          <td><Badge bg="secondary">{d.status}</Badge></td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </CardBody>
-          </Card>
+          {isAdmin && (
+            <Card className="mb-3">
+              <CardHeader><h5 className="mb-0">Deals &amp; Purchases ({customer.dealsAsBuyer.length})</h5></CardHeader>
+              <CardBody>
+                {customer.dealsAsBuyer.length === 0 ? (
+                  <p className="text-muted mb-0">0 completed deals recorded yet.</p>
+                ) : (
+                  <div className="table-responsive">
+                    <table className="table table-sm mb-0">
+                      <thead><tr><th>Deal #</th><th>Property</th><th>Amount</th><th>Status</th></tr></thead>
+                      <tbody>
+                        {customer.dealsAsBuyer.map((d) => (
+                          <tr key={d.id}>
+                            <td>{d.dealNumber}</td>
+                            <td>{d.property?.title || '—'}</td>
+                            <td>৳{d.dealAmount.toLocaleString('en-US')}</td>
+                            <td><Badge bg="secondary">{d.status}</Badge></td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </CardBody>
+            </Card>
+          )}
           <Card>
             <CardHeader><h5 className="mb-0">Submitted Inquiries ({customer.inquiries.length})</h5></CardHeader>
             <CardBody>

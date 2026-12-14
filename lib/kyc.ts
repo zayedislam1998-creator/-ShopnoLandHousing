@@ -2,6 +2,7 @@ import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto'
 import { Prisma } from '@prisma/client'
 import { prisma } from './prisma'
 import { KYC_IMAGE_LIMIT, type KycSummary } from './kyc-shared'
+import { getOrCreateKycEncryptionKey } from './server-config'
 
 const MAX_REQUEST_SIZE = 2 * KYC_IMAGE_LIMIT + 32 * 1024
 const noStore = 'private, no-store'
@@ -31,10 +32,8 @@ export function kycJson(body: unknown, status = 200) {
   return Response.json(body, { status, headers: { 'Cache-Control': noStore } })
 }
 
-export function getKycEncryptionKey() {
-  const value = process.env.KYC_ENCRYPTION_KEY?.trim()
-  if (!value || !/^[0-9a-f]{64}$/i.test(value)) return null
-  return Buffer.from(value, 'hex')
+export async function getKycEncryptionKey() {
+  return getOrCreateKycEncryptionKey()
 }
 
 export function requireKycRequest(request: Request) {

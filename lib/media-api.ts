@@ -77,7 +77,7 @@ async function handle(request: Request, scope: Library['scope'], action: Action,
     return json({ item })
   }
   if (asset.source === 'theme') throw new MediaError('Built-in theme files are protected.', 409)
-  const usedIn = scope === 'site' ? (await getMediaUsageMap()).get(asset.url) ?? [] : []
+  const usedIn = scope === 'site' ? (await getMediaUsageMap(new Set([asset.url]))).get(asset.url) ?? [] : []
   if (usedIn.length || asset._count.properties) return json({ error: 'Remove this image from its linked content first.', usedIn }, 409)
   await prisma.mediaAsset.delete({ where: { ...where, revision: asset.revision } })
   return json({ deleted: true })

@@ -22,6 +22,7 @@ export async function GET() {
     where: { submittedById: user.id },
     include: propertyInclude,
     orderBy: { createdAt: 'desc' },
+    take: 100,
   })
 
   return NextResponse.json({ items: rows.map(serializeProperty) })

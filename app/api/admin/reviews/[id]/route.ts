@@ -1,8 +1,10 @@
 import { ReviewStatus } from '@prisma/client'
 import { revalidatePath } from 'next/cache'
 import { NextRequest, NextResponse } from 'next/server'
+import { parseFiniteNumber, parseJsonObject, prismaErrorResponse } from '@/lib/api-utils'
 import { requireAdminUser } from '@/lib/auth'
 import { CACHE_TAGS, invalidateTags } from '@/lib/cache-tags'
+import { sanitizeSafeHref } from '@/lib/safe-url'
 import { prisma } from '@/lib/prisma'
 
 type RouteContext = { params: Promise<{ id: string }> }
@@ -14,43 +16,55 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 
-  const { id } = await context.params
-  const body = await request.json()
+  const parsed = await parseJsonObject(request)
+  if (!parsed.ok) return parsed.response
+  const body = parsed.data
 
-  if (body.kind === 'review') {
-    if (typeof body.status !== 'string' || !(body.status in ReviewStatus)) {
-      return NextResponse.json({ error: 'Invalid status' }, { status: 400 })
+  const { id } = await context.params
+
+  try {
+    if (body.kind === 'review') {
+      if (typeof body.status !== 'string' || !(body.status in ReviewStatus)) {
+        return NextResponse.json({ error: 'Invalid status' }, { status: 400 })
+      }
+      const item = await prisma.review.update({
+        where: { id },
+        data: { status: body.status as ReviewStatus },
+      })
+      invalidateTags(CACHE_TAGS.reviews)
+      revalidatePath('/reviews')
+      return NextResponse.json({ item })
     }
-    const item = await prisma.review.update({
+
+    const ratingRaw = parseFiniteNumber(body.rating)
+    const item = await prisma.testimonial.update({
       where: { id },
-      data: { status: body.status as ReviewStatus },
+      data: {
+        ...(typeof body.clientName === 'string' && body.clientName.trim()
+          ? { clientName: body.clientName.trim().slice(0, 120) }
+          : {}),
+        ...(body.clientRole !== undefined
+          ? { clientRole: typeof body.clientRole === 'string' ? body.clientRole.trim().slice(0, 120) || null : null }
+          : {}),
+        ...(typeof body.quote === 'string' && body.quote.trim() ? { quote: body.quote.trim().slice(0, 2000) } : {}),
+        ...(ratingRaw !== null ? { rating: Math.min(5, Math.max(1, Math.round(ratingRaw))) } : {}),
+        ...(body.avatarUrl !== undefined
+          ? { avatarUrl: typeof body.avatarUrl === 'string' ? sanitizeSafeHref(body.avatarUrl, '') || null : null }
+          : {}),
+        ...(typeof body.isActive === 'boolean' ? { isActive: body.isActive } : {}),
+      },
     })
-    invalidateTags(CACHE_TAGS.reviews)
+
+    invalidateTags(CACHE_TAGS.testimonials)
+    revalidatePath('/')
     revalidatePath('/reviews')
     return NextResponse.json({ item })
+  } catch (error) {
+    return (
+      prismaErrorResponse(error, 'Failed to update review', 'Record not found') ??
+      NextResponse.json({ error: 'Failed to update review' }, { status: 500 })
+    )
   }
-
-  const item = await prisma.testimonial.update({
-    where: { id },
-    data: {
-      ...(typeof body.clientName === 'string' && body.clientName.trim()
-        ? { clientName: body.clientName.trim() }
-        : {}),
-      ...(body.clientRole !== undefined
-        ? { clientRole: typeof body.clientRole === 'string' ? body.clientRole.trim() || null : null }
-        : {}),
-      ...(typeof body.quote === 'string' && body.quote.trim() ? { quote: body.quote.trim() } : {}),
-      ...(typeof body.rating === 'number' ? { rating: Math.min(5, Math.max(1, body.rating)) } : {}),
-      ...(body.avatarUrl !== undefined
-        ? { avatarUrl: typeof body.avatarUrl === 'string' ? body.avatarUrl.trim() || null : null }
-        : {}),
-      ...(typeof body.isActive === 'boolean' ? { isActive: body.isActive } : {}),
-    },
-  })
-
-  invalidateTags(CACHE_TAGS.testimonials)
-  revalidatePath('/')
-  return NextResponse.json({ item })
 }
 
 export async function DELETE(request: NextRequest, context: RouteContext) {
@@ -62,14 +76,22 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
 
   const { id } = await context.params
   const kind = new URL(request.url).searchParams.get('kind')
-  if (kind === 'review') {
-    await prisma.review.delete({ where: { id } })
-    invalidateTags(CACHE_TAGS.reviews)
-    revalidatePath('/reviews')
-  } else {
-    await prisma.testimonial.delete({ where: { id } })
-    invalidateTags(CACHE_TAGS.testimonials)
-    revalidatePath('/')
+  try {
+    if (kind === 'review') {
+      await prisma.review.delete({ where: { id } })
+      invalidateTags(CACHE_TAGS.reviews)
+      revalidatePath('/reviews')
+    } else {
+      await prisma.testimonial.delete({ where: { id } })
+      invalidateTags(CACHE_TAGS.testimonials)
+      revalidatePath('/')
+      revalidatePath('/reviews')
+    }
+    return NextResponse.json({ deleted: true })
+  } catch (error) {
+    return (
+      prismaErrorResponse(error, 'Failed to delete review', 'Record not found') ??
+      NextResponse.json({ error: 'Failed to delete review' }, { status: 500 })
+    )
   }
-  return NextResponse.json({ deleted: true })
 }

@@ -23,6 +23,7 @@ export async function GET() {
   const items = await prisma.blogPost.findMany({
     include: { author: { select: { firstName: true, lastName: true } } },
     orderBy: { createdAt: 'desc' },
+    take: 200,
   })
 
   return NextResponse.json({ items })

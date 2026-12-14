@@ -167,13 +167,28 @@ export async function getMediaUsageMap(targetUrls?: Set<string>): Promise<Map<st
     }),
     prisma.siteSettings.findUnique({ where: { id: 'default' } }),
     prisma.pageGadget.findMany({ select: { title: true, gadgetKey: true, content: true } }),
-    prisma.teamMember.findMany({ select: { name: true, photoUrl: true } }),
+    prisma.teamMember.findMany({
+      ...(targetUrls ? { where: { photoUrl: { in: [...targetUrls] } } } : {}),
+      select: { name: true, photoUrl: true },
+    }),
     prisma.blogPost.findMany({ select: { title: true, coverImageUrl: true, content: true } }),
-    prisma.testimonial.findMany({ select: { avatarUrl: true } }),
-    prisma.building.findMany({ select: { coverImage: true } }),
-    prisma.user.findMany({ where: { avatarUrl: { not: null } }, select: { avatarUrl: true } }),
+    prisma.testimonial.findMany({
+      ...(targetUrls ? { where: { avatarUrl: { in: [...targetUrls] } } } : {}),
+      select: { avatarUrl: true },
+    }),
+    prisma.building.findMany({
+      ...(targetUrls ? { where: { coverImage: { in: [...targetUrls] } } } : {}),
+      select: { coverImage: true },
+    }),
+    prisma.user.findMany({
+      where: targetUrls ? { avatarUrl: { in: [...targetUrls] } } : { avatarUrl: { not: null } },
+      select: { avatarUrl: true },
+    }),
     prisma.maintenanceRequest.findMany({ where: { photos: { isEmpty: false } }, select: { photos: true } }),
-    prisma.expense.findMany({ where: { receiptUrl: { not: null } }, select: { receiptUrl: true } }),
+    prisma.expense.findMany({
+      where: targetUrls ? { receiptUrl: { in: [...targetUrls] } } : { receiptUrl: { not: null } },
+      select: { receiptUrl: true },
+    }),
     prisma.property.findMany({
       where: { OR: [{ description: { contains: '/uploads/' } }, { seoMeta: { not: Prisma.DbNull } }, { dynamicSpecs: { not: Prisma.DbNull } }] },
       select: { title: true, description: true, seoMeta: true, dynamicSpecs: true },

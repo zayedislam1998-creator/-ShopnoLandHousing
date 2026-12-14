@@ -24,7 +24,6 @@ import {
   type PageGadgetRecord,
 } from '@/components/gadgets/types'
 import { SITE_PAGES, getRouteForPageSlug } from '@/lib/pages-meta'
-import { notifySiteContentUpdated } from '@/components/common/ContentUpdateListener'
 import { HERO_ASPECT_OPTIONS } from '@/components/sections/hero-images'
 import MenuBuilderClient from '../../menus/components/MenuBuilderClient'
 
@@ -102,7 +101,6 @@ export default function GadgetBuilderClient() {
       const data = await res.json()
       if (!res.ok) throw new Error(data.error || 'Failed to save')
       setPreviewKey((k) => k + 1)
-      notifySiteContentUpdated()
       toast.success(message, { toastId: 'gadget-autosave', autoClose: 1800 })
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Update failed')
@@ -207,7 +205,6 @@ export default function GadgetBuilderClient() {
 
       setGadgets(data.gadgets ?? gadgets)
       setPreviewKey((k) => k + 1)
-      notifySiteContentUpdated()
       toast.success('Section layout saved & live site updated!')
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Save failed')
@@ -245,7 +242,6 @@ export default function GadgetBuilderClient() {
       if (data.createdId) setExpandedId(data.createdId)
       setInsertAtIndex(null)
       setPreviewKey((k) => k + 1)
-      notifySiteContentUpdated()
       toast.success('New section inserted!')
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Insert failed')
@@ -273,7 +269,6 @@ export default function GadgetBuilderClient() {
       if (!res.ok) throw new Error(data.error || 'Delete failed')
       setGadgets(data.gadgets ?? [])
       setPreviewKey((k) => k + 1)
-      notifySiteContentUpdated()
       toast.success('Section removed.')
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Delete failed')

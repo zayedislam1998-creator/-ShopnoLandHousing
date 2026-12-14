@@ -10,18 +10,22 @@ const serial = (prefix:string) => `${prefix}-${randomUUID().slice(0,12).toUpperC
 const dayMs = 86400000
 
 async function issueRent(tx:Tx, lease:{id:string;monthlyRent:number;billingDay:number}, name:string, start:Date, end:Date) {
+  const existing = await tx.rentSchedule.findMany({ where: { leaseId: lease.id }, select: { periodLabel: true } })
+  const existingLabels = new Set(existing.map((e) => e.periodLabel))
   const cursor = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth(), 1))
   while (cursor <= end) {
-    const periodLabel = cursor.toISOString().slice(0,7)
-    const periodKey = lease.id + ':' + periodLabel
-    const dueDate = new Date(Math.min(end.getTime(), Math.max(start.getTime(), Date.UTC(cursor.getUTCFullYear(), cursor.getUTCMonth(), lease.billingDay))))
-    const invoice = await tx.financeInvoice.upsert({ where: {periodKey}, update:{}, create:{
-      periodKey, invoiceNo: serial('RENT'),leaseId:lease.id, category:'RENT', payerName:name, amount:lease.monthlyRent, dueDate,
-    } })
-    await tx.rentSchedule.upsert({ where: {leaseId_periodLabel:{leaseId:lease.id,periodLabel}},update:{}, create:{
-      leaseId:lease.id,periodLabel,dueDate,amountDue:lease.monthlyRent,invoiceId:invoice.id,
-    } })
-    cursor.setUTCMonth(cursor.getUTCMonth()+1)
+    const periodLabel = cursor.toISOString().slice(0, 7)
+    if (!existingLabels.has(periodLabel)) {
+      const periodKey = lease.id + ':' + periodLabel
+      const dueDate = new Date(Math.min(end.getTime(), Math.max(start.getTime(), Date.UTC(cursor.getUTCFullYear(), cursor.getUTCMonth(), lease.billingDay))))
+      const invoice = await tx.financeInvoice.upsert({ where: {periodKey}, update:{}, create:{
+        periodKey, invoiceNo: serial('RENT'),leaseId:lease.id, category:'RENT', payerName:name, amount:lease.monthlyRent, dueDate,
+      } })
+      await tx.rentSchedule.upsert({ where: {leaseId_periodLabel:{leaseId:lease.id,periodLabel}},update:{}, create:{
+        leaseId:lease.id,periodLabel,dueDate,amountDue:lease.monthlyRent,invoiceId:invoice.id,
+      } })
+    }
+    cursor.setUTCMonth(cursor.getUTCMonth() + 1)
   }
 }
 async function applyPayment(tx:Tx, invoiceId:string, amount:number, method:PaymentMethod, originalId?:string) {
@@ -44,6 +48,12 @@ export async function submitOperation(tab:string, action:string, form:FormData, 
     check(value.length <= (field.kind === 'textarea'?8000:300),field.label+' is too long.')
     if (value && field.kind==='number') check(/^\d+$/.test(value) && Number(value)<=2147483647,'Enter a non-negative whole value for '+field.label+'.')
     if (value && field.kind==='date') check(/^\d{4}-\d\d-\d\d$/.test(value) && Number.isFinite(Date.parse(value)) && new Date(value).toISOString().slice(0,10)===value,'Invalid date.')
+    if (value && field.kind==='email') check(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value),'Enter a valid email for '+field.label+'.')
+    if (value && field.kind==='url') {
+      let validUrl = false
+      try { validUrl = ['http:', 'https:'].includes(new URL(value).protocol) } catch {}
+      check(validUrl, 'Enter a valid http/https URL for ' + field.label + '.')
+    }
     if (field.kind.includes('|')) check(field.kind.split('|').includes(value),'Unknown '+field.label+'.')
     values[field.name]=value
   }
@@ -108,15 +118,19 @@ export async function submitOperation(tab:string, action:string, form:FormData, 
       case 'lateFee': {
         const i=await tx.financeInvoice.findUniqueOrThrow({where:{id:v.invoiceId},include:{lease:true}})
         check(i.lease && i.category==='RENT' && i.status!=='VOID' && i.amount>i.paidAmount && Date.now()>i.dueDate.getTime()+i.lease.graceDays*dayMs,'Rent invoice is not eligible for a late fee.')
+        const feePeriodKey = 'fee:' + i.id
+        const existingFee = await tx.financeInvoice.findUnique({ where: { periodKey: feePeriodKey }, select: { id: true } })
+        check(!existingFee, 'A late fee has already been applied to this invoice.')
         const fee=Math.round((i.amount-i.paidAmount)*i.lease.lateFeePercent/100)
         check(fee>0,'Lease has no applicable late fee.')
-        await tx.financeInvoice.create({data:{invoiceNo:serial('FEE'),periodKey:'fee:'+i.id,leaseId:i.leaseId,category:'LATE_FEE',amount:fee,payerName:i.payerName,dueDate:new Date()}});break
+        await tx.financeInvoice.create({data:{invoiceNo:serial('FEE'),periodKey:feePeriodKey,leaseId:i.leaseId,category:'LATE_FEE',amount:fee,payerName:i.payerName,dueDate:new Date()}});break
       }
       case 'deposit': await tx.securityDeposit.create({data:{leaseId:v.leaseId,amountHeld:positive('amount'),notes:v.notes}});break
       case 'returnDeposit': {
         const d=await tx.securityDeposit.findUniqueOrThrow({where:{id:v.depositId}})
-        const amountRefunded=d.amountRefunded+positive('amount');check(amountRefunded<=d.amountHeld-d.deductions,'Return exceeds held deposit.')
-        await tx.securityDeposit.update({where:{id:d.id},data:{amountRefunded,status:amountRefunded===d.amountHeld?'REFUNDED':'PARTIALLY_REFUNDED',refundedAt:new Date()}});break
+        const refundable = d.amountHeld - d.deductions
+        const amountRefunded=d.amountRefunded+positive('amount');check(amountRefunded<=refundable,'Return exceeds held deposit.')
+        await tx.securityDeposit.update({where:{id:d.id},data:{amountRefunded,status:amountRefunded===refundable?'REFUNDED':'PARTIALLY_REFUNDED',refundedAt:new Date()}});break
       }
       case 'buyer': await tx.buyer.create({data:{fullName:v.fullName,phone:v.phone,userId:v.userId||null}});break
       case 'offer': await tx.propertyOffer.create({data:{propertyId:v.propertyId,buyerId:v.buyerId,offerAmount:positive('amount'),notes:v.notes}});break
@@ -167,6 +181,9 @@ export async function submitOperation(tab:string, action:string, form:FormData, 
       case 'queue': {
         const t=await tx.communicationTemplate.findUniqueOrThrow({where:{id:v.templateId,isActive:true}})
         check(t.channel==='EMAIL'?/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.recipient):/^\+?[\d -]{7,20}$/.test(v.recipient),'Invalid recipient for this channel.')
+        check(!t.body.includes('{{customer_name}}') || v.customer, 'Customer name is required for this template.')
+        check(!t.body.includes('{{amount}}') || v.amount, 'Amount is required for this template.')
+        check(!t.body.includes('{{referral_link}}') || v.link, 'Referral link is required for this template.')
         const message=t.body.replaceAll('{{customer_name}}',()=>v.customer).replaceAll('{{amount}}',()=>v.amount).replaceAll('{{referral_link}}',()=>v.link)
         check(!/\{\{[^}]+\}\}/.test(message),'Template has unresolved fields.')
         await tx.communicationLog.create({data:{recipient:v.recipient,channel:t.channel,subject:t.subject,body:message,status:'QUEUED'}});break

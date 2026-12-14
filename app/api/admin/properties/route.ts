@@ -3,6 +3,7 @@ import { getAdminPropertyList } from '@/lib/admin-property-list'
 import { ListingStatus, PropertyType } from '@prisma/client'
 import { revalidatePath } from 'next/cache'
 import { NextRequest, NextResponse } from 'next/server'
+import { isPlainObject, parseFiniteNumber, parseJsonObject, prismaErrorResponse } from '@/lib/api-utils'
 import { requireAdminUser } from '@/lib/auth'
 import { CACHE_TAGS, invalidateTags } from '@/lib/cache-tags'
 import { prisma } from '@/lib/prisma'
@@ -31,11 +32,14 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 
+  const parsed = await parseJsonObject(request)
+  if (!parsed.ok) return parsed.response
+  const body = parsed.data
+
   try {
-    const body = await request.json()
-    const title = typeof body.title === 'string' ? body.title.trim() : ''
-    const address = typeof body.address === 'string' ? body.address.trim() : ''
-    const city = typeof body.city === 'string' ? body.city.trim() : 'Dhaka'
+    const title = typeof body.title === 'string' ? body.title.trim().slice(0, 180) : ''
+    const address = typeof body.address === 'string' ? body.address.trim().slice(0, 300) : ''
+    const city = typeof body.city === 'string' && body.city.trim() ? body.city.trim().slice(0, 100) : 'Dhaka'
 
     if (!title || !address) {
       return NextResponse.json({ error: 'Property title and address are required' }, { status: 400 })
@@ -53,7 +57,7 @@ export async function POST(request: NextRequest) {
 
     const slug = await generateUniqueSlug(title)
     const mediaIds: string[] = Array.isArray(body.mediaIds)
-      ? body.mediaIds.filter((id: unknown): id is string => typeof id === 'string')
+      ? body.mediaIds.filter((id: unknown): id is string => typeof id === 'string' && id.trim().length > 0)
       : []
 
     // Support external image URLs pasted in Smart Builder
@@ -63,7 +67,8 @@ export async function POST(request: NextRequest) {
 
     for (const rawUrl of mediaUrls) {
       const cleanUrl = rawUrl.trim()
-      const existing = await prisma.mediaAsset.findUnique({ where: { url: cleanUrl } })
+      const normalizedUrl = cleanUrl.startsWith('/uploads/') ? cleanUrl.split('?')[0] : cleanUrl
+      const existing = await prisma.mediaAsset.findUnique({ where: { url: normalizedUrl } })
       if (existing) {
         if (!mediaIds.includes(existing.id)) mediaIds.push(existing.id)
       } else {
@@ -85,7 +90,7 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    if (mediaIds && !(await mayAttachMedia(mediaIds, null))) {
+    if (mediaIds.length > 0 && !(await mayAttachMedia(mediaIds, null))) {
       return NextResponse.json({ error: 'Choose images from your own library.' }, { status: 403 })
     }
 
@@ -101,41 +106,47 @@ export async function POST(request: NextRequest) {
       ? body.tags.filter((t: unknown): t is string => typeof t === 'string' && t.trim().length > 0).map((t: string) => t.trim())
       : []
 
+    const parsedPriceMin = Math.max(0, Math.round(parseFiniteNumber(body.priceMin) ?? 0))
+    const parsedPriceMax = body.priceMax ? parseFiniteNumber(body.priceMax) : null
+    const parsedSizeMin = body.sizeMin ? parseFiniteNumber(body.sizeMin) : null
+    const parsedSizeMax = body.sizeMax ? parseFiniteNumber(body.sizeMax) : null
+    const parsedFloors = body.floors ? parseFiniteNumber(body.floors) : null
+
     const createData = {
       slug,
-      sku: typeof body.sku === 'string' && body.sku.trim() ? body.sku.trim() : null,
+      sku: typeof body.sku === 'string' && body.sku.trim() ? body.sku.trim().slice(0, 100) : null,
       title,
-      nameBn: typeof body.nameBn === 'string' && body.nameBn.trim() ? body.nameBn.trim() : null,
-      sortOrder: Math.max(0, Number(body.sortOrder ?? 0) || 0),
-      summary: typeof body.summary === 'string' ? body.summary.trim() || null : null,
+      nameBn: typeof body.nameBn === 'string' && body.nameBn.trim() ? body.nameBn.trim().slice(0, 180) : null,
+      sortOrder: Math.max(0, Math.round(parseFiniteNumber(body.sortOrder) ?? 0)),
+      summary: typeof body.summary === 'string' ? body.summary.trim().slice(0, 500) || null : null,
       description: typeof body.description === 'string' ? body.description.trim() || null : null,
       status,
       type,
       commerceMode,
       categoryId: typeof body.categoryId === 'string' && body.categoryId.trim() ? body.categoryId.trim() : null,
       customTypeId: typeof body.customTypeId === 'string' && body.customTypeId.trim() ? body.customTypeId.trim() : null,
-      badgeLabel: typeof body.badgeLabel === 'string' ? body.badgeLabel.trim() || null : null,
+      badgeLabel: typeof body.badgeLabel === 'string' ? body.badgeLabel.trim().slice(0, 60) || null : null,
       tags,
-      seoMeta: body.seoMeta && typeof body.seoMeta === 'object' ? body.seoMeta : undefined,
-      dynamicSpecs: body.dynamicSpecs && typeof body.dynamicSpecs === 'object' ? body.dynamicSpecs : undefined,
-      priceMin: Math.max(0, Number(body.priceMin ?? 0) || 0),
-      priceMax: body.priceMax ? Number(body.priceMax) : null,
-      sizeMin: body.sizeMin ? Number(body.sizeMin) : null,
-      sizeMax: body.sizeMax ? Number(body.sizeMax) : null,
-      sizeUnit: typeof body.sizeUnit === 'string' && body.sizeUnit.trim() ? body.sizeUnit.trim() : 'sqft',
-      bedrooms: Math.max(0, Number(body.bedrooms ?? 0) || 0),
-      bathrooms: Math.max(0, Number(body.bathrooms ?? 0) || 0),
-      garages: Math.max(0, Number(body.garages ?? 0) || 0),
-      rooms: Math.max(0, Number(body.rooms ?? 0) || 0),
-      floors: body.floors ? Number(body.floors) : null,
+      seoMeta: isPlainObject(body.seoMeta) ? body.seoMeta : undefined,
+      dynamicSpecs: isPlainObject(body.dynamicSpecs) ? body.dynamicSpecs : undefined,
+      priceMin: parsedPriceMin,
+      priceMax: parsedPriceMax !== null ? Math.max(0, Math.round(parsedPriceMax)) : null,
+      sizeMin: parsedSizeMin !== null ? Math.max(0, Math.round(parsedSizeMin)) : null,
+      sizeMax: parsedSizeMax !== null ? Math.max(0, Math.round(parsedSizeMax)) : null,
+      sizeUnit: typeof body.sizeUnit === 'string' && body.sizeUnit.trim() ? body.sizeUnit.trim().slice(0, 30) : 'sqft',
+      bedrooms: Math.max(0, Math.round(parseFiniteNumber(body.bedrooms) ?? 0)),
+      bathrooms: Math.max(0, Math.round(parseFiniteNumber(body.bathrooms) ?? 0)),
+      garages: Math.max(0, Math.round(parseFiniteNumber(body.garages) ?? 0)),
+      rooms: Math.max(0, Math.round(parseFiniteNumber(body.rooms) ?? 0)),
+      floors: parsedFloors !== null ? Math.max(0, Math.round(parsedFloors)) : null,
       address,
       city,
-      area: typeof body.area === 'string' ? body.area.trim() || null : null,
-      state: typeof body.state === 'string' ? body.state.trim() || null : null,
+      area: typeof body.area === 'string' ? body.area.trim().slice(0, 120) || null : null,
+      state: typeof body.state === 'string' ? body.state.trim().slice(0, 120) || null : null,
       amenities: Array.isArray(body.amenities)
         ? body.amenities.filter((a: unknown): a is string => typeof a === 'string')
         : [],
-      videoUrl: typeof body.videoUrl === 'string' ? body.videoUrl.trim() || null : null,
+      videoUrl: typeof body.videoUrl === 'string' ? body.videoUrl.trim().slice(0, 500) || null : null,
       isFeatured: Boolean(body.isFeatured),
       isPublished: body.isPublished !== false,
       agentId: typeof body.agentId === 'string' && body.agentId.trim() ? body.agentId.trim() : null,
@@ -167,6 +178,8 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ item: serializeProperty(created) }, { status: 201 })
   } catch (error) {
+    const mapped = prismaErrorResponse(error, 'Failed to create property', 'Record not found', 'SKU or slug already exists.')
+    if (mapped) return mapped
     console.error('Create property error:', error)
     return NextResponse.json({ error: 'Failed to create property' }, { status: 500 })
   }

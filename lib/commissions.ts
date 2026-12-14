@@ -1,4 +1,5 @@
-import { CommissionBasis, RewardType } from '@prisma/client'
+import { randomBytes } from 'node:crypto'
+import { CommissionBasis, Prisma, RewardType } from '@prisma/client'
 import { prisma } from './prisma'
 
 export { REFERRAL_COOKIE_NAME } from './referral-cookie'
@@ -48,7 +49,7 @@ export function generateReferralCode(seed = 'SLH'): string {
     .replace(/[^A-Z0-9]/g, '')
     .slice(0, 3)
     .padEnd(3, 'X')
-  const rand = Math.random().toString(36).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4).padEnd(4, '7')
+  const rand = randomBytes(3).toString('hex').toUpperCase().slice(0, 5)
   return `SLH-${clean}${rand}`
 }
 
@@ -58,7 +59,7 @@ export async function ensureUniqueReferralCode(seed?: string): Promise<string> {
     const exists = await prisma.user.findUnique({ where: { referralCode: candidate }, select: { id: true } })
     if (!exists) return candidate
   }
-  return `SLH-${Date.now().toString(36).toUpperCase()}`
+  return `SLH-${randomBytes(5).toString('hex').toUpperCase()}`
 }
 
 export async function ensureUserHasReferralCode(userId: string): Promise<string> {
@@ -68,9 +69,24 @@ export async function ensureUserHasReferralCode(userId: string): Promise<string>
   })
   if (!user) throw new Error('User not found')
   if (user.referralCode) return user.referralCode
-  const code = await ensureUniqueReferralCode(user.firstName)
-  await prisma.user.update({ where: { id: userId }, data: { referralCode: code } })
-  return code
+
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const code = await ensureUniqueReferralCode(user.firstName)
+    try {
+      const updated = await prisma.user.updateMany({
+        where: { id: userId, referralCode: null },
+        data: { referralCode: code },
+      })
+      if (updated.count === 1) return code
+      const current = await prisma.user.findUnique({ where: { id: userId }, select: { referralCode: true } })
+      if (current?.referralCode) return current.referralCode
+    } catch (err) {
+      if (!(err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002')) {
+        throw err
+      }
+    }
+  }
+  throw new Error('Could not assign referral code')
 }
 
 export async function validateReferralParent(

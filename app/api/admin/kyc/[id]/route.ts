@@ -24,7 +24,7 @@ export async function PATCH(request: Request, { params }: RouteContext<'/api/adm
       return kycJson({ error: 'Select a valid review decision.' }, 400)
     }
     if (status === 'APPROVED' && data.confirmed !== true) return kycJson({ error: 'Confirm that you checked the NID and identity details.' }, 400)
-    if (status === 'APPROVED' && !getKycEncryptionKey()) return kycJson({ error: 'Verification documents are unavailable.' }, 503)
+    if (status === 'APPROVED' && !(await getKycEncryptionKey())) return kycJson({ error: 'Verification documents are unavailable.' }, 503)
     if (status === 'CHANGES_REQUESTED' && (reason.length < 5 || reason.length > 400)) {
       return kycJson({ error: 'Enter a reason of 5 to 400 characters for the applicant.' }, 400)
     }

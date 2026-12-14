@@ -1,6 +1,6 @@
 "use client"
 
-import { Collapse, Tab } from "bootstrap"
+import { Collapse, Popover, Tab, Tooltip } from "bootstrap"
 import { useEffect } from "react"
 
 function BootstrapComponents() {
@@ -11,15 +11,15 @@ function BootstrapComponents() {
 
 		// Initialize all tooltips
 		const tooltipTriggerList = document.querySelectorAll('[data-bs-toggle="tooltip"]')
-		tooltipTriggerList.forEach((tooltipTriggerEl) => new Tab(tooltipTriggerEl))
+		const tooltips = Array.from(tooltipTriggerList, (el) => new Tooltip(el))
 
 		// Initialize all popovers
 		const popoverTriggerList = document.querySelectorAll('[data-bs-toggle="popover"]')
-		popoverTriggerList.forEach((popoverTriggerEl) => new Tab(popoverTriggerEl))
+		const popovers = Array.from(popoverTriggerList, (el) => new Popover(el))
 
 		// Initialize tabs and pills
 		const tabTriggerList = document.querySelectorAll('[data-bs-toggle="tab"], [data-bs-toggle="pill"]')
-		tabTriggerList.forEach((tabTriggerEl) => new Tab(tabTriggerEl))
+		const tabs = Array.from(tabTriggerList, (el) => new Tab(el))
 
 		// Initialize accordions
 		const accordionHeaders = document.querySelectorAll<HTMLElement>('[data-bs-toggle="collapse"]')
@@ -42,6 +42,9 @@ function BootstrapComponents() {
 
 		// Cleanup function
 		return () => {
+			tooltips.forEach((t) => t.dispose())
+			popovers.forEach((p) => p.dispose())
+			tabs.forEach((t) => t.dispose())
 			listeners.forEach(({ header, handleClick }) => {
 				header.removeEventListener("click", handleClick)
 			})

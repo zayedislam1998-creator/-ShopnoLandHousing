@@ -1,10 +1,8 @@
 import "@/styles/plugins/bootstrap.min.css"
 import "@/styles/plugins/aos.css"
 import "@/styles/plugins/site-icons.css"
-import "@/styles/plugins/magnific-popup.css"
 import "@/styles/plugins/mobile.css"
 import "@/styles/plugins/nice-select.css"
-import "@/styles/plugins/owlcarousel.min.css"
 import "@/styles/plugins/sidebar.css"
 import "@/styles/plugins/slick-slider.css"
 import "react-toastify/dist/ReactToastify.css"
@@ -20,7 +18,6 @@ import "@/styles/mobile-app.css"
 import "@/styles/portal.css"
 
 import AuthSessionProvider from '@/components/common/AuthSessionProvider'
-import ContentUpdateListener from '@/components/common/ContentUpdateListener'
 import { SiteSettingsProvider } from '@/components/common/SiteSettingsProvider'
 import StoreProvider from '@/features/StoreProvider'
 import { getSiteIcon, getRenderSiteSettings } from '@/lib/site-settings'
@@ -36,7 +33,7 @@ export const viewport: Viewport = {
 import { Inter } from "next/font/google"
 
 const inter = Inter({
-	weight: ['300', '400', '500', '600', '700', '800', '900'],
+	weight: ['400', '500', '600', '700'],
 	subsets: ['latin'],
 	display: 'swap',
 })
@@ -65,7 +62,6 @@ export default async function RootLayout({
 		<html lang="en" data-scroll-behavior="smooth">
 			<body className={`${inter.className} ${bodyClass}`}>
 				<NextTopLoader color="#ff6b1e" showSpinner={false} />
-				<ContentUpdateListener />
 				<AuthSessionProvider>
 					<StoreProvider>
 						<SiteSettingsProvider settings={settings}>

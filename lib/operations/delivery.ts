@@ -9,7 +9,13 @@ export async function deliverMessage(id:string) {
   const gateway=process.env[prefix+'_GATEWAY_URL']
   const token=process.env[prefix+'_GATEWAY_TOKEN']
   if(!gateway || !token)throw new InputError('Configure the delivery gateway and token on the server.')
-  if(new URL(gateway).protocol!=='https:')throw new InputError('Delivery gateway requires HTTPS.')
+  let parsedGateway: URL
+  try {
+    parsedGateway = new URL(gateway)
+  } catch {
+    throw new InputError('Delivery gateway URL is invalid.')
+  }
+  if(parsedGateway.protocol!=='https:')throw new InputError('Delivery gateway requires HTTPS.')
   const claimed=await prisma.communicationLog.updateMany({where:{id,status:{in:['QUEUED','FAILED']}},data:{status:'SENDING',error:null}})
   if(!claimed.count)throw new InputError('This delivery is already being processed.')
   try {

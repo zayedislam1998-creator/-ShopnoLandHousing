@@ -22,7 +22,6 @@ import {
   type MenuItem,
   type NavigationConfig,
 } from '@/lib/menus'
-import { notifySiteContentUpdated } from '@/components/common/ContentUpdateListener'
 
 type DragState =
   | { area: 'header-top'; index: number }
@@ -98,7 +97,6 @@ export default function MenuBuilderClient({
       const data = await res.json()
       if (!res.ok) throw new Error(data.error || 'Failed to save menus')
       setNav(data.navigation ?? nav)
-      notifySiteContentUpdated()
       toast.success('Menus saved & published to Header and Footer!')
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Save failed')

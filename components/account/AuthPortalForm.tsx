@@ -6,7 +6,6 @@ import Link from 'next/link'
 import { useId, useState } from 'react'
 import { signInDestination } from '@/app/(site)/account/sign-in-destination'
 import { authLink } from '@/lib/auth-destination'
-import { notifyAdminNotificationsUpdated } from '@/components/common/ContentUpdateListener'
 import SiteLogo from '@/components/common/SiteLogo'
 import RegistrationLocation from './RegistrationLocation'
 
@@ -102,7 +101,6 @@ export default function AuthPortalForm({ mode, redirectTo }: AuthPortalFormProps
           window.clearTimeout(timer)
         }
         created = true
-        notifyAdminNotificationsUpdated()
         setRegistered(true)
         setStage('signing_in')
       }

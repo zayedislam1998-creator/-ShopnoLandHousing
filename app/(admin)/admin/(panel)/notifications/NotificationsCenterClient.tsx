@@ -1,6 +1,5 @@
 'use client'
 
-import { notifyAdminNotificationsUpdated } from '@/components/common/ContentUpdateListener'
 import PageTitle from '@admin/components/PageTitle'
 import IconifyIcon from '@admin/components/wrappers/IconifyIcon'
 import Link from 'next/link'
@@ -80,12 +79,6 @@ export default function NotificationsCenterClient({ isAdmin }: { isAdmin: boolea
     return () => controller.abort()
   }, [scope, status, category, q, reload])
 
-  useEffect(() => {
-    const onLiveSync = () => setReload((v) => v + 1)
-    window.addEventListener('shopnoland:admin-notifications-sync', onLiveSync)
-    return () => window.removeEventListener('shopnoland:admin-notifications-sync', onLiveSync)
-  }, [])
-
   const toggleRead = async (item: AdminNotifItem) => {
     const nextRead = !item.isRead
     setItems((prev) => prev.map((x) => (x.id === item.id ? { ...x, isRead: nextRead } : x)))
@@ -101,7 +94,6 @@ export default function NotificationsCenterClient({ isAdmin }: { isAdmin: boolea
       if (typeof data.unreadCount === 'number' && scope === 'mine') {
         setUnreadCount(data.unreadCount)
       }
-      notifyAdminNotificationsUpdated()
     }
   }
 
@@ -113,7 +105,6 @@ export default function NotificationsCenterClient({ isAdmin }: { isAdmin: boolea
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ markAll: true, isRead: true, allRecipients: scope === 'all' }),
     })
-    notifyAdminNotificationsUpdated()
     setReload((v) => v + 1)
   }
 

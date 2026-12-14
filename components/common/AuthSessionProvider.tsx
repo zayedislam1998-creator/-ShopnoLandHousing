@@ -94,8 +94,14 @@ function FavoritesProvider({ children }: { children: React.ReactNode }) {
         }
         const data = await res.json()
         if (Array.isArray(data.ids)) {
-          setSaved(prev => prev.owner === identity ? { ...prev, ids: data.ids } : prev)
-          if (data.saved) await refreshFavorites()
+          setSaved(prev => {
+            if (prev.owner !== identity) return prev
+            const nextItems = data.item
+              ? [data.item as PropertyDTO, ...prev.items.filter((i) => i.id !== (data.item as PropertyDTO).id)]
+              : prev.items
+            return { ...prev, ids: data.ids, items: nextItems }
+          })
+          if (data.saved && !data.item) await refreshFavorites()
         }
         return Boolean(data.saved)
       } catch {

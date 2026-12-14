@@ -1,5 +1,4 @@
 import { NotificationCategory, Prisma } from '@prisma/client'
-import { publishLiveEvent } from './live-events'
 import { prisma } from './prisma'
 
 export const NOTIFICATION_CATEGORIES: NotificationCategory[] = [
@@ -48,11 +47,6 @@ export async function notifyUsers(
         ...(input.createdAt ? { createdAt: input.createdAt } : {}),
       })),
       skipDuplicates: true,
-    })
-    void publishLiveEvent({
-      type: 'notifications',
-      recipientIds: uniqueRecipients,
-      staffOnly: opts?.staffOnly,
     })
   } catch (err) {
     console.error('Notification write failed:', err)
@@ -431,11 +425,6 @@ export async function updateNotificationReadState(opts: {
       ...(opts.isAdminOverride ? {} : { recipientId: opts.recipientId }),
       isRead: false,
     },
-  })
-  void publishLiveEvent({
-    type: 'notifications',
-    recipientIds: [opts.recipientId],
-    staffOnly: opts.isAdminOverride,
   })
   return { unreadCount }
 }

@@ -1,9 +1,11 @@
 import bcrypt from 'bcryptjs'
 import { NextRequest, NextResponse } from 'next/server'
-import { NotificationCategory, UserRole } from '@prisma/client'
+import { NotificationCategory, Prisma, UserRole } from '@prisma/client'
+import { parseJsonObject } from '@/lib/api-utils'
 import { ensureUniqueReferralCode, REFERRAL_COOKIE_NAME } from '@/lib/commissions'
 import { notifyAdmins, notifyUser } from '@/lib/notifications'
 import { prisma } from '@/lib/prisma'
+import { checkRateLimit, getClientIp } from '@/lib/rate-limit'
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
@@ -18,14 +20,26 @@ function splitFullName(fullName: string): { firstName: string; lastName: string 
 }
 
 export async function POST(request: NextRequest) {
+  const ip = getClientIp(request)
+  const limit = checkRateLimit('register', ip, 10, 15 * 60_000)
+  if (!limit.allowed) {
+    return NextResponse.json(
+      { error: 'Too many registration attempts. Please try again later.' },
+      { status: 429, headers: { 'Retry-After': String(limit.retryAfterSec) } },
+    )
+  }
+
+  const parsed = await parseJsonObject(request)
+  if (!parsed.ok) return parsed.response
+  const body = parsed.data
+
   try {
-    const body = await request.json()
-    const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : ''
+    const email = typeof body.email === 'string' ? body.email.trim().toLowerCase().slice(0, 180) : ''
     const password = typeof body.password === 'string' ? body.password : ''
-    const phone = typeof body.phone === 'string' ? body.phone.trim() || null : null
-    const rawFullName = typeof body.fullName === 'string' ? body.fullName.trim() : ''
-    const rawFirst = typeof body.firstName === 'string' ? body.firstName.trim() : ''
-    const rawLast = typeof body.lastName === 'string' ? body.lastName.trim() : ''
+    const phone = typeof body.phone === 'string' ? body.phone.trim().slice(0, 40) || null : null
+    const rawFullName = typeof body.fullName === 'string' ? body.fullName.trim().slice(0, 160) : ''
+    const rawFirst = typeof body.firstName === 'string' ? body.firstName.trim().slice(0, 80) : ''
+    const rawLast = typeof body.lastName === 'string' ? body.lastName.trim().slice(0, 80) : ''
 
     const nameParts = rawFullName
       ? splitFullName(rawFullName)
@@ -37,12 +51,14 @@ export async function POST(request: NextRequest) {
     if (!email || !EMAIL_RE.test(email)) {
       return NextResponse.json({ error: 'Please provide a valid email address.' }, { status: 400 })
     }
-    if (password.length < 6) {
-      return NextResponse.json({ error: 'Password must be at least 6 characters.' }, { status: 400 })
+    if (password.length < 6 || Buffer.byteLength(password) > 72) {
+      return NextResponse.json({ error: 'Password must be between 6 characters and 72 bytes.' }, { status: 400 })
     }
 
-    const { divisionId, districtId, thanaId } = body
-    if (![divisionId, districtId, thanaId].every(id => typeof id === 'string' && id.length > 0 && id.length <= 64)) {
+    const divisionId = typeof body.divisionId === 'string' ? body.divisionId : ''
+    const districtId = typeof body.districtId === 'string' ? body.districtId : ''
+    const thanaId = typeof body.thanaId === 'string' ? body.thanaId : ''
+    if (![divisionId, districtId, thanaId].every(id => id.length > 0 && id.length <= 64)) {
       return NextResponse.json({ error: 'Select your division, district and thana.' }, { status: 400 })
     }
     // Public registration only permits CUSTOMER or VENDOR accounts — never ADMIN/AGENT.
@@ -79,35 +95,52 @@ export async function POST(request: NextRequest) {
     }
 
     const referredById: string | null = refOwner?.id ?? null
-    const [ownReferralCode, passwordHash] = await Promise.all([
-      ensureUniqueReferralCode(nameParts.firstName),
-      bcrypt.hash(password, 10),
-    ])
-    const user = await prisma.user.create({
-      data: {
-        email,
-        passwordHash,
-        firstName: nameParts.firstName,
-        lastName: nameParts.lastName,
-        thanaId: location.id,
-        phone,
-        role,
-        isActive: true,
-        referralCode: ownReferralCode,
-        referredById,
-      },
-      select: {
-        id: true,
-        email: true,
-        firstName: true,
-        lastName: true,
-        phone: true,
-        role: true,
-        referralCode: true,
-        referredById: true,
-        createdAt: true,
-      },
-    })
+    const passwordHash = await bcrypt.hash(password, 10)
+    let user
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const ownReferralCode = await ensureUniqueReferralCode(nameParts.firstName)
+      try {
+        user = await prisma.user.create({
+          data: {
+            email,
+            passwordHash,
+            firstName: nameParts.firstName,
+            lastName: nameParts.lastName,
+            thanaId: location.id,
+            phone,
+            role,
+            isActive: true,
+            referralCode: ownReferralCode,
+            referredById,
+          },
+          select: {
+            id: true,
+            email: true,
+            firstName: true,
+            lastName: true,
+            phone: true,
+            role: true,
+            referralCode: true,
+            referredById: true,
+            createdAt: true,
+          },
+        })
+        break
+      } catch (err) {
+        if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
+          const target = Array.isArray(err.meta?.target) ? err.meta.target.join(',') : String(err.meta?.target ?? '')
+          if (target.includes('referralCode') && attempt < 2) continue
+          return NextResponse.json(
+            { error: 'An account with this email already exists. Please sign in.' },
+            { status: 409 },
+          )
+        }
+        throw err
+      }
+    }
+    if (!user) {
+      return NextResponse.json({ error: 'Could not create account.' }, { status: 500 })
+    }
 
     const fullName = `${user.firstName} ${user.lastName}`.trim() || user.email
     await Promise.all([

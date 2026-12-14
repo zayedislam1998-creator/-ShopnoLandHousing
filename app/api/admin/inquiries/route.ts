@@ -22,6 +22,7 @@ export async function GET(request: NextRequest) {
       property: { select: { id: true, title: true, slug: true } },
     },
     orderBy: { createdAt: 'desc' },
+    take: 200,
   })
 
   return NextResponse.json({ items })

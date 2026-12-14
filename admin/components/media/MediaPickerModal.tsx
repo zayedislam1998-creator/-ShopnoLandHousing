@@ -228,7 +228,9 @@ export default function MediaPickerModal({
         ) : (
           <Row className="g-2">
             {items.map((item) => {
-              const isSelected = picked.has(item.id) || selectedUrls.includes(item.url)
+              const baseItemUrl = item.url.split('?')[0]
+              const isSelected =
+                picked.has(item.id) || selectedUrls.some((u) => u.split('?')[0] === baseItemUrl)
               return (
                 <Col key={item.id} xs={6} sm={4} md={3} lg={2}>
                   <div

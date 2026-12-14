@@ -3,6 +3,7 @@ import bcrypt from 'bcryptjs'
 import { UserRole } from '@prisma/client'
 import { NextRequest, NextResponse } from 'next/server'
 import { requireAdminUser } from '@/lib/auth'
+import { parseJsonObject, prismaErrorResponse } from '@/lib/api-utils'
 import { ensureUniqueReferralCode, validateReferralParent } from '@/lib/commissions'
 import { prisma } from '@/lib/prisma'
 
@@ -42,6 +43,7 @@ export async function GET(request: NextRequest) {
   const users = await prisma.user.findMany({
     where,
     orderBy: { createdAt: 'desc' },
+    take: 200,
     select: {
       id: true,
       email: true,
@@ -73,26 +75,35 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+  let staff
   try {
-    await requireAdminUser()
+    staff = await requireAdminUser()
   } catch {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 
+  const parsed = await parseJsonObject(request)
+  if (!parsed.ok) return parsed.response
+  const body = parsed.data
+
+  if (staff.role !== 'ADMIN' && body.referredById !== undefined && body.referredById !== null && String(body.referredById).trim() !== '') {
+    return NextResponse.json({ error: 'Only administrators can assign referral attribution.' }, { status: 403 })
+  }
+
   try {
-    const body = await request.json()
-    const firstName = typeof body.firstName === 'string' ? body.firstName.trim() : ''
-    const lastName = typeof body.lastName === 'string' ? body.lastName.trim() : ''
-    const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : ''
-    const phone = typeof body.phone === 'string' ? body.phone.trim() || null : null
-    const password =
-      typeof body.password === 'string' && body.password.trim().length >= 8
-        ? body.password.trim()
-        : randomBytes(16).toString('base64url')
+    const firstName = typeof body.firstName === 'string' ? body.firstName.trim().slice(0, 80) : ''
+    const lastName = typeof body.lastName === 'string' ? body.lastName.trim().slice(0, 80) : ''
+    const email = typeof body.email === 'string' ? body.email.trim().toLowerCase().slice(0, 180) : ''
+    const phone = typeof body.phone === 'string' ? body.phone.trim().slice(0, 40) || null : null
+    const rawPassword = typeof body.password === 'string' ? body.password.trim() : ''
+    if (rawPassword && Buffer.byteLength(rawPassword) > 72) {
+      return NextResponse.json({ error: 'Password must be at most 72 bytes.' }, { status: 400 })
+    }
+    const password = rawPassword.length >= 8 ? rawPassword : randomBytes(16).toString('base64url')
     const role = body.role === 'VENDOR' ? UserRole.VENDOR : UserRole.CUSTOMER
 
-    if (!firstName || !email) {
-      return NextResponse.json({ error: 'First name and email are required.' }, { status: 400 })
+    if (!firstName || !email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return NextResponse.json({ error: 'First name and valid email are required.' }, { status: 400 })
     }
 
     const exists = await prisma.user.findUnique({ where: { email }, select: { id: true } })
@@ -136,6 +147,8 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ item: created }, { status: 201 })
   } catch (error) {
+    const mapped = prismaErrorResponse(error, 'Failed to create customer', 'Customer not found', 'A user with this email already exists.')
+    if (mapped) return mapped
     const msg = error instanceof Error ? error.message : 'Failed to create customer'
     return NextResponse.json({ error: msg }, { status: 400 })
   }

@@ -41,14 +41,44 @@ export function newMedia(data: Library & {
   } })
 }
 
+const MAX_MULTIPART_BYTES = 32 * MB
+
+async function readBoundedMultipartForm(request: Request) {
+  const contentType = request.headers.get('content-type') ?? ''
+  if (!contentType.toLowerCase().startsWith('multipart/form-data;') || !request.body) {
+    throw new MediaError('Expected a multipart upload.')
+  }
+  const rawLength = request.headers.get('content-length')
+  if (rawLength !== null && Number(rawLength) > MAX_MULTIPART_BYTES) {
+    throw new MediaError('Upload up to 30 MB at a time.', 413)
+  }
+  const reader = request.body.getReader()
+  const chunks: Uint8Array<ArrayBuffer>[] = []
+  let total = 0
+  try {
+    for (let chunk = await reader.read(); !chunk.done; chunk = await reader.read()) {
+      total += chunk.value.byteLength
+      if (total > MAX_MULTIPART_BYTES) {
+        await reader.cancel().catch(() => undefined)
+        throw new MediaError('Upload up to 30 MB at a time.', 413)
+      }
+      chunks.push(chunk.value)
+    }
+    if (total === 0) throw new MediaError('Expected a multipart upload.')
+    return await new Response(new Blob(chunks), { headers: { 'Content-Type': contentType } }).formData()
+  } catch (error) {
+    if (error instanceof MediaError) throw error
+    throw new MediaError('Expected a multipart upload.')
+  } finally {
+    reader.releaseLock()
+  }
+}
+
 export async function saveUploadedImages(request: Request, library: Library) {
   const staff = library.scope === 'site'
   const maxSize = staff ? 10 : 5
   const maxFiles = staff ? 18 : 6
-  const length = Number(request.headers.get('content-length'))
-  if (!length || length > 32 * MB) throw new MediaError('Upload up to 30 MB at a time.', 413)
-  const form = await request.formData().catch(() => null)
-  if (!form) throw new MediaError('Expected a multipart upload.')
+  const form = await readBoundedMultipartForm(request)
   const files = [...form.getAll('files'), ...form.getAll('file')].filter((f): f is File => f instanceof File)
   if (!files.length || files.length > maxFiles || files.reduce((sum, f) => sum + f.size, 0) > 30 * MB) {
     throw new MediaError('Choose 1–' + maxFiles + ' images, up to 30 MB total.')

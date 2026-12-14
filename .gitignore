@@ -132,6 +132,7 @@ dist
 *.pem
 *.key
 *.sql
+!prisma/migrations/**/*.sql
 *.dump
 *.bak
 .idea/

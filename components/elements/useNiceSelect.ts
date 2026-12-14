@@ -22,8 +22,19 @@ export function useNiceSelect() {
 	useEffect(() => {
 		initializeNiceSelect()
 
+		const handleOutsideClick = (e: MouseEvent) => {
+			if (!(e.target instanceof Node)) return
+			document.querySelectorAll<HTMLElement>(".nice-select.open").forEach((el) => {
+				if (!el.contains(e.target as Node)) {
+					el.classList.remove("open")
+				}
+			})
+		}
+		document.addEventListener("click", handleOutsideClick)
+
 		// Cleanup on unmount
 		return () => {
+			document.removeEventListener("click", handleOutsideClick)
 			document.querySelectorAll<HTMLElement>(".nice-select").forEach((el) => el.remove())
 			document.querySelectorAll<HTMLSelectElement>("select").forEach((el) => (el.style.display = ""))
 		}
@@ -137,13 +148,6 @@ export function useNiceSelect() {
 
 				dropdown.classList.remove("open")
 			})
-		})
-
-		// Close when clicking outside
-		document.addEventListener("click", (e) => {
-			if (e.target instanceof Node && !dropdown.contains(e.target)) {
-				dropdown.classList.remove("open")
-			}
 		})
 
 		// Keyboard navigation

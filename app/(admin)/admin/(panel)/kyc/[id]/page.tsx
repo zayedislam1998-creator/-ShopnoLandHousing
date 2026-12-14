@@ -27,7 +27,7 @@ export default async function ReviewKyc({ params }: PageProps<'/admin/kyc/[id]'>
   })
   if (!record) notFound()
 
-  const key = getKycEncryptionKey()
+  const key = await getKycEncryptionKey()
   let identity: KycIdentity | null = null
   if (key) {
     try {

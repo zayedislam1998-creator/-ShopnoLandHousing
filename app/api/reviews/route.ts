@@ -1,17 +1,38 @@
 import { NotificationCategory } from '@prisma/client'
 import { NextRequest, NextResponse } from 'next/server'
+import { parseFiniteNumber, parseJsonObject } from '@/lib/api-utils'
 import { notifyAdmins } from '@/lib/notifications'
 import { prisma } from '@/lib/prisma'
+import { checkRateLimit, getClientIp } from '@/lib/rate-limit'
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 export async function POST(request: NextRequest) {
+  const ip = getClientIp(request)
+  const limit = checkRateLimit('reviews', ip, 10, 15 * 60_000)
+  if (!limit.allowed) {
+    return NextResponse.json(
+      { error: 'Too many review submissions. Please try again later.' },
+      { status: 429, headers: { 'Retry-After': String(limit.retryAfterSec) } },
+    )
+  }
+
+  const parsed = await parseJsonObject(request)
+  if (!parsed.ok) return parsed.response
+  const body = parsed.data
+
   try {
-    const body = await request.json()
     const propertyId = typeof body.propertyId === 'string' ? body.propertyId.trim() : ''
     const authorName = typeof body.authorName === 'string' ? body.authorName.trim().slice(0, 120) : ''
     const comment = typeof body.comment === 'string' ? body.comment.trim().slice(0, 2000) : ''
+    const authorEmail =
+      typeof body.authorEmail === 'string' ? body.authorEmail.trim().toLowerCase().slice(0, 180) || null : null
 
     if (!propertyId || !authorName || !comment) {
       return NextResponse.json({ error: 'Property, name, and comment are required.' }, { status: 400 })
+    }
+    if (authorEmail && !EMAIL_RE.test(authorEmail)) {
+      return NextResponse.json({ error: 'Enter a valid email address.' }, { status: 400 })
     }
 
     const targetProperty = await prisma.property.findFirst({
@@ -22,14 +43,25 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Listing not found.' }, { status: 404 })
     }
 
+    const ratingRaw = parseFiniteNumber(body.rating)
+    const rating = Math.min(5, Math.max(1, Math.round(ratingRaw ?? 5)))
+
     const review = await prisma.review.create({
       data: {
         propertyId,
         authorName,
-        authorEmail:
-          typeof body.authorEmail === 'string' ? body.authorEmail.trim().slice(0, 180) || null : null,
-        rating: Math.min(5, Math.max(1, Number(body.rating ?? 5) || 5)),
+        authorEmail,
+        rating,
         comment,
+      },
+      select: {
+        id: true,
+        propertyId: true,
+        authorName: true,
+        rating: true,
+        comment: true,
+        status: true,
+        createdAt: true,
       },
     })
 

@@ -48,12 +48,12 @@ export default function PropertyCard({ property }: { property: Property }) {
             <Swiper {...swiperFade} className="swiper property-card-swiper">
               {displayImgs.slice(0, 3).map((src, i) => (
                 <SwiperSlide key={i}>
-                  <img src={src} alt={property.title || property.keyword} />
+                  <img src={src} alt={property.title || property.keyword} loading="lazy" decoding="async" />
                 </SwiperSlide>
               ))}
             </Swiper>
           ) : (
-            <img src={displayImgs[0]} alt={property.title || property.keyword} />
+            <img src={displayImgs[0]} alt={property.title || property.keyword} loading="lazy" decoding="async" />
           )}
         </Link>
 

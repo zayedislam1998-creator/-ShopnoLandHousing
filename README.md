@@ -4,7 +4,7 @@ ShopnoLand Housing is a multi-division commerce, real estate, hospitality, stude
 
 | Area | Where to start | How it works |
 | --- | --- | --- |
-| Public storefront & catalog | `/`, `/properties`, `/properties/[slug]` | Dynamic homepage and landing sections load from [page builder](lib/page-builder.ts) and [site menus](lib/menus.ts) with instant cross-tab updates via [content update listener](components/common/ContentUpdateListener.tsx). Listings support native category/status/type/city filtering, 6-per-page server pagination via [property queries](lib/properties.ts), progressive `Load Next` reveal via [load more bar](components/elements/LoadMoreBar.tsx), `1:1` full-image cards, sanitized rich descriptions via [markup sanitization](lib/property-description.ts), and Cash-on-Delivery orders / booking requests via [listing flow](lib/listing-flow.ts) and [order actions](components/elements/PropertyOrderActions.tsx). |
+| Public storefront & catalog | `/`, `/properties`, `/properties/[slug]` | Dynamic homepage and landing sections load from [page builder](lib/page-builder.ts) and [site menus](lib/menus.ts) with on-demand Next.js cache revalidation via [cache tags](lib/cache-tags.ts). Listings support native category/status/type/city filtering, 6-per-page server pagination via [property queries](lib/properties.ts), progressive `Load Next` reveal via [load more bar](components/elements/LoadMoreBar.tsx), `1:1` full-image cards, sanitized rich descriptions via [markup sanitization](lib/property-description.ts), and Cash-on-Delivery orders / booking requests via [listing flow](lib/listing-flow.ts) and [order actions](components/elements/PropertyOrderActions.tsx). |
 | Member portal (`/account`) | `/account`, `/account/login`, `/account/register` | Responsive dashboard and mobile bottom navigation in [account dashboard](components/account/AccountDashboardClient.tsx) for orders & inquiries, saved items, vendor listings, private member files, referrals, and persistent [member notifications](components/account/MemberNotificationsTab.tsx). Public registration validates Bangladesh Division → District → Thana via [registration location](components/account/RegistrationLocation.tsx), and [3-step KYC](components/account/AccountKyc.tsx) encrypts NID documents and optional business details via [KYC handling](lib/kyc.ts). |
 | Staff workspace (`/admin`) | `/admin`, `/admin/dashboards/analytics` | Role-guarded staff panel with 60 menu destinations in [staff navigation](admin/assets/data/menu-items.ts) and [panel auth](lib/panel-user.ts): Page Gadget Builder (`Hero` unlimited slides, aspect presets & instant save), Header/Footer Menu Builder, WebP-capable Media Manager (resolution/size metadata & in-place optimization), Smart Property Builder, CRM & Deals with multi-level [commission engine](lib/commissions.ts), Manual [KYC review](app/api/admin/kyc/%5Bid%5D/route.ts), persistent [notifications](lib/notifications.ts), 9 ERP operations groups controlled by [operations access](lib/operations/access.ts), and [system health diagnostics](app/api/admin/system-health/route.ts). |
 
@@ -12,10 +12,8 @@ ShopnoLand Housing is a multi-division commerce, real estate, hospitality, stude
 
 The application targets Node.js 24, npm, and PostgreSQL 16. Install dependencies with `npm ci`, copy [.env.example](.env.example) to `.env`, and replace the placeholders.
 
-- `DATABASE_URL`: PostgreSQL connection string for your development or staging database.
-- `NEXTAUTH_URL` and `NEXTAUTH_SECRET`: Set `NEXTAUTH_URL` to `http://localhost:3000` locally (HTTPS is required by [check-release-env](scripts/check-release-env.mjs) in production). Use a random `NEXTAUTH_SECRET` of at least 32 characters (`openssl rand -base64 32`).
-- `KYC_ENCRYPTION_KEY`: 64-character hex string (`openssl rand -hex 32`) for AES-256-GCM encryption of applicant NID documents. Keep this key unchanged once records exist; [check-release-env](scripts/check-release-env.mjs) does not validate this key automatically.
-- `RESEND_API_KEY` and `PASSWORD_RESET_FROM`: Required by [password reset](app/api/auth/password-reset/route.ts) and validated in production releases by [check-release-env](scripts/check-release-env.mjs). Optional for local development if staff email recovery isn't exercised.
+- `DATABASE_URL`: PostgreSQL connection string for your development, staging, or production database (the **only** required environment variable).
+- Auth signing secret, KYC document encryption key, and SMTP configuration are automatically managed in PostgreSQL (`ServerConfig` via `lib/server-config.ts`) and Admin Site Settings → Email / SMTP. Optional `NEXTAUTH_URL`, `NEXTAUTH_SECRET`, `KYC_ENCRYPTION_KEY`, `RESEND_API_KEY`, and `PASSWORD_RESET_FROM` overrides remain supported if explicitly set.
 
 For a fresh database, run these commands from the repository root:
 
@@ -39,7 +37,7 @@ Next.js 16.4.6 · React 19.3.1 · NextAuth 4.24.15 · Prisma 6.19.3 · TypeScrip
 
 14 site pages · 34 staff and sign-in pages · 50 route handlers · 33 redirect paths
 
-`postgresql` · 49 models · 7 migrations · Roles `ADMIN`, `AGENT`, `VENDOR`, `CUSTOMER`
+`postgresql` · 50 models · 9 migrations · Roles `ADMIN`, `AGENT`, `VENDOR`, `CUSTOMER`
 
 **Site and accounts**
 
@@ -96,7 +94,7 @@ Next.js 16.4.6 · React 19.3.1 · NextAuth 4.24.15 · Prisma 6.19.3 · TypeScrip
 - `/api/admin/properties`, `/api/admin/properties/[id]`
 - `/api/admin/property-types`
 - `/api/admin/reviews`, `/api/admin/reviews/[id]`
-- `/api/admin/settings`
+- `/api/admin/settings`, `/api/admin/settings/smtp`
 - `/api/admin/system-health`
 - `/api/auth/[...nextauth]`, `/api/auth/password-reset`
 - `/api/inquiries`
@@ -104,7 +102,6 @@ Next.js 16.4.6 · React 19.3.1 · NextAuth 4.24.15 · Prisma 6.19.3 · TypeScrip
 - `/api/media-files/[folder]/[file]`
 - `/api/properties`
 - `/api/reviews`
-- `/api/site-events`
 - `/favicon.ico`
 
 **Redirects**
@@ -130,7 +127,7 @@ Next.js 16.4.6 · React 19.3.1 · NextAuth 4.24.15 · Prisma 6.19.3 · TypeScrip
 <details>
 <summary>Prisma models and migration history</summary>
 
-`AgentPayout`, `AmenityConfig`, `BlogPost`, `Building`, `Buyer`, `CommissionLedger`, `CommissionProgram`, `CommissionTierRule`, `CommunicationLog`, `CommunicationTemplate`, `Deal`, `DealRefund`, `Expense`, `Favorite`, `FinanceInvoice`, `FinancePayment`, `Inquiry`, `KycApplication`, `KycReview`, `LeadActivity`, `Lease`, `MaintenanceRequest`, `MediaAsset`, `MediaContent`, `Notification`, `OperationSubmission`, `OperationsSettings`, `PageGadget`, `Property`, `PropertyCategory`, `PropertyInspection`, `PropertyMedia`, `PropertyOffer`, `PropertyTypeConfig`, `PropertyUnit`, `RegistrationDistrict`, `RegistrationDivision`, `RegistrationThana`, `RentSchedule`, `RentalApplication`, `Review`, `SecurityDeposit`, `SiteSettings`, `TeamMember`, `Tenant`, `Testimonial`, `User`, `Vendor`, `WorkOrder`.
+`AgentPayout`, `AmenityConfig`, `BlogPost`, `Building`, `Buyer`, `CommissionLedger`, `CommissionProgram`, `CommissionTierRule`, `CommunicationLog`, `CommunicationTemplate`, `Deal`, `DealRefund`, `Expense`, `Favorite`, `FinanceInvoice`, `FinancePayment`, `Inquiry`, `KycApplication`, `KycReview`, `LeadActivity`, `Lease`, `MaintenanceRequest`, `MediaAsset`, `MediaContent`, `Notification`, `OperationSubmission`, `OperationsSettings`, `PageGadget`, `Property`, `PropertyCategory`, `PropertyInspection`, `PropertyMedia`, `PropertyOffer`, `PropertyTypeConfig`, `PropertyUnit`, `RegistrationDistrict`, `RegistrationDivision`, `RegistrationThana`, `RentSchedule`, `RentalApplication`, `Review`, `SecurityDeposit`, `ServerConfig`, `SiteSettings`, `TeamMember`, `Tenant`, `Testimonial`, `User`, `Vendor`, `WorkOrder`.
 
 - [20261203000100_baseline](prisma/migrations/20261203000100_baseline/migration.sql)
 - [20261203000200_builder_and_password_reset](prisma/migrations/20261203000200_builder_and_password_reset/migration.sql)
@@ -139,6 +136,8 @@ Next.js 16.4.6 · React 19.3.1 · NextAuth 4.24.15 · Prisma 6.19.3 · TypeScrip
 - [20261213000200_product_catalog_csv](prisma/migrations/20261213000200_product_catalog_csv/migration.sql)
 - [20261213000300_registration_locations](prisma/migrations/20261213000300_registration_locations/migration.sql)
 - [20261214000100_persistent_notifications](prisma/migrations/20261214000100_persistent_notifications/migration.sql)
+- [20261214000200_server_config](prisma/migrations/20261214000200_server_config/migration.sql)
+- [20261214000300_performance_indexes](prisma/migrations/20261214000300_performance_indexes/migration.sql)
 
 </details>
 <!-- context:end -->

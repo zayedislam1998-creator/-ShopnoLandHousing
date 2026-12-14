@@ -13,7 +13,7 @@ export async function GET() {
   if (!user) return kycJson({ error: 'Sign in to see your verification status.' }, 401)
   if (!isKycApplicant(user.role)) return kycJson({ error: 'Verification is for customer and vendor accounts.' }, 403)
   const application = await prisma.kycApplication.findUnique({ where: { userId: user.id }, select: kycSummarySelect })
-  return kycJson({ application: kycSummary(application), acceptingSubmissions: Boolean(getKycEncryptionKey()) })
+  return kycJson({ application: kycSummary(application), acceptingSubmissions: Boolean(await getKycEncryptionKey()) })
 }
 
 export async function POST(request: Request) {
@@ -23,7 +23,7 @@ export async function POST(request: Request) {
 
   try {
     requireKycRequest(request)
-    const key = getKycEncryptionKey()
+    const key = await getKycEncryptionKey()
     if (!key) return kycJson({ error: 'Identity verification is temporarily unavailable.' }, 503)
 
     const existing = await prisma.kycApplication.findUnique({

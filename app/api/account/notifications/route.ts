@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { parseJsonObject, parsePositiveInt } from '@/lib/api-utils'
 import { requireAuthUser } from '@/lib/auth'
 import { queryNotifications, syncMemberBacklog, updateNotificationReadState } from '@/lib/notifications'
 
@@ -14,8 +15,8 @@ export async function GET(request: NextRequest) {
   const status = sp.get('status') === 'unread' ? 'unread' : sp.get('status') === 'read' ? 'read' : 'all'
   const category = sp.get('category')
   const q = sp.get('q')
-  const limit = Number(sp.get('limit') || 30)
-  const offset = Number(sp.get('offset') || 0)
+  const limit = parsePositiveInt(sp.get('limit'), 1, 100) ?? 30
+  const offset = parsePositiveInt(sp.get('offset'), 0, 100000) ?? 0
 
   if (sp.get('sync') !== '0') {
     await syncMemberBacklog(user.id)
@@ -26,8 +27,8 @@ export async function GET(request: NextRequest) {
     status,
     category,
     q,
-    limit: Number.isFinite(limit) ? limit : 30,
-    offset: Number.isFinite(offset) ? offset : 0,
+    limit,
+    offset,
   })
 
   return NextResponse.json(result, { headers: { 'Cache-Control': 'private, no-store' } })
@@ -41,7 +42,9 @@ export async function PATCH(request: NextRequest) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 
-  const body = await request.json().catch(() => ({}))
+  const parsed = await parseJsonObject(request)
+  if (!parsed.ok) return parsed.response
+  const body = parsed.data
   const result = await updateNotificationReadState({
     recipientId: user.id,
     id: typeof body.id === 'string' ? body.id : undefined,

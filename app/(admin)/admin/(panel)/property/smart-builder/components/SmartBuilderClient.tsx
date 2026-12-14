@@ -4,7 +4,6 @@ import MediaPickerModal, { type MediaItem } from '@admin/components/media/MediaP
 import PhotoEditorModal from '@admin/components/media/PhotoEditorModal'
 import IconifyIcon from '@admin/components/wrappers/IconifyIcon'
 import { useAdminSettings } from '@admin/context/useAdminSettings'
-import { notifySiteContentUpdated } from '@/components/common/ContentUpdateListener'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -107,6 +106,7 @@ export default function SmartBuilderClient() {
   // Step 3: Dynamic Pricing, Rent & Installment Engine
   const [priceMin, setPriceMin] = useState('')
   const [priceMax, setPriceMax] = useState('')
+  const [priceType, setPriceType] = useState<'fixed' | 'starting_from' | 'contact_for_price'>('fixed')
   const [securityDeposit, setSecurityDeposit] = useState('')
   const [serviceCharge, setServiceCharge] = useState('')
   const [minLeaseMonths, setMinLeaseMonths] = useState('12')
@@ -182,15 +182,22 @@ export default function SmartBuilderClient() {
     [categories, parentCategoryId],
   )
 
-  // Sync size unit automatically when LAND is selected
+  const handleTypeChange = (nextType: PropertyTypeEnum) => {
+    setType(nextType)
+    setSizeUnit((prev) => {
+      if (nextType === 'LAND' && prev === 'sqft') return 'katha'
+      if (nextType !== 'LAND' && prev === 'katha') return 'sqft'
+      return prev
+    })
+  }
+
   useEffect(() => {
-    if (type === 'LAND' && sizeUnit === 'sqft') {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- Normalize the draft unit after the property type changes.
-      setSizeUnit('katha')
-    } else if (type !== 'LAND' && sizeUnit === 'katha') {
-      setSizeUnit('sqft')
+    if (step === 2 && editorRef.current && editorRef.current.innerHTML !== descriptionHtml) {
+      editorRef.current.innerHTML = descriptionHtml
     }
-  }, [type, sizeUnit])
+    // Only hydrate editor DOM when entering Step 2
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [step])
 
   const handleCreateCategory = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -264,7 +271,7 @@ export default function SmartBuilderClient() {
     const source = new URL(url, window.location.origin)
     if (!['https:', 'http:'].includes(source.protocol)) return
     const image = document.createElement('img')
-    image.src = source.href
+    image.src = source.origin === window.location.origin ? `${source.pathname}${source.search}` : source.href
     image.alt = 'Property detail'
     document.execCommand('insertHTML', false, image.outerHTML)
     if (editorRef.current) {
@@ -277,6 +284,11 @@ export default function SmartBuilderClient() {
     if (!clean) return
     if (!/^https?:\/\/|^\/(uploads|assets)\//i.test(clean)) {
       toast.warning('Enter a valid http(s):// or /uploads/ image URL')
+      return
+    }
+    if (photos.some((p) => p.url.split('?')[0] === clean.split('?')[0])) {
+      toast.info('This image is already in the gallery.')
+      setExternalImageUrl('')
       return
     }
     setPhotos((prev) => [...prev, { url: clean, isExternal: true }])
@@ -296,20 +308,32 @@ export default function SmartBuilderClient() {
       setStep(1)
       return
     }
+    if (commerceMode === 'RENT') {
+      const bDay = Number(billingDay || 5)
+      if (!Number.isInteger(bDay) || bDay < 1 || bDay > 28) {
+        toast.error('Billing day must be between 1 and 28.')
+        setStep(3)
+        return
+      }
+    }
 
     setSaving(true)
     try {
       const mappedStatus = commerceMode === 'RENT' ? 'RENT' : 'SALE'
       const mediaIds = photos.filter((p) => p.id && !p.isExternal).map((p) => p.id as string)
       const mediaUrls = photos.filter((p) => !p.id || p.isExternal).map((p) => p.url)
-
+      const effectiveModePriceType =
+        commerceMode === 'RENT' || commerceMode === 'INSTALLMENT' ? 'fixed' : priceType
+      const effectivePriceMin =
+        effectiveModePriceType === 'contact_for_price' ? 0 : Math.max(0, Number(priceMin || 0))
       const dynamicSpecs = {
         commerceMode,
+        priceType: effectiveModePriceType,
         land: type === 'LAND' ? { plotNo, mouza, roadWidth, facing, mutationStatus } : undefined,
         rentTerms:
           commerceMode === 'RENT'
             ? {
-                monthlyRent: Number(priceMin || 0),
+                monthlyRent: effectivePriceMin,
                 securityDeposit: Number(securityDeposit || 0),
                 serviceCharge: Number(serviceCharge || 0),
                 minLeaseMonths: Number(minLeaseMonths || 12),
@@ -319,7 +343,7 @@ export default function SmartBuilderClient() {
         installmentPlan:
           commerceMode === 'INSTALLMENT'
             ? {
-                totalPrice: Number(priceMin || 0),
+                totalPrice: effectivePriceMin,
                 bookingMoney: Number(bookingMoney || 0),
                 downPayment: Number(downPayment || 0),
                 installmentCount: Number(installmentCount || 12),
@@ -347,8 +371,8 @@ export default function SmartBuilderClient() {
           ogImage: photos[0]?.url || null,
         },
         dynamicSpecs,
-        priceMin: Number(priceMin || 0),
-        priceMax: priceMax ? Number(priceMax) : null,
+        priceMin: effectivePriceMin,
+        priceMax: priceType === 'contact_for_price' ? null : priceMax ? Number(priceMax) : null,
         sizeMin: sizeMin ? Number(sizeMin) : null,
         sizeUnit,
         bedrooms: type === 'LAND' || commerceMode === 'PHYSICAL' || commerceMode === 'DIGITAL' ? 0 : Number(bedrooms || 0),
@@ -376,7 +400,6 @@ export default function SmartBuilderClient() {
       const data = await res.json()
       if (!res.ok) throw new Error(data.error || 'Failed to save listing')
 
-      notifySiteContentUpdated()
       toast.success(publish ? 'Published via Smart Builder!' : 'Saved as Draft!')
       router.push('/admin/property/list')
     } catch (err) {
@@ -465,9 +488,9 @@ export default function SmartBuilderClient() {
                       className="rounded-pill d-inline-flex align-items-center gap-2"
                       onClick={() => {
                         setCommerceMode(m.key)
-                        if (m.key === 'PHYSICAL') setType('PHYSICAL')
-                        else if (m.key === 'DIGITAL') setType('DIGITAL')
-                        else if (type === 'PHYSICAL' || type === 'DIGITAL') setType('APARTMENT')
+                        if (m.key === 'PHYSICAL') handleTypeChange('PHYSICAL')
+                        else if (m.key === 'DIGITAL') handleTypeChange('DIGITAL')
+                        else if (type === 'PHYSICAL' || type === 'DIGITAL') handleTypeChange('APARTMENT')
                       }}
                     >
                       <IconifyIcon icon={m.icon} />
@@ -488,7 +511,7 @@ export default function SmartBuilderClient() {
                     + Add Type
                   </button>
                 </Form.Label>
-                <Form.Select value={type} onChange={(e) => setType(e.target.value as PropertyTypeEnum)}>
+                <Form.Select value={type} onChange={(e) => handleTypeChange(e.target.value as PropertyTypeEnum)}>
                   <option value="APARTMENT">Apartment / Flat</option>
                   <option value="LAND">Land / Plot</option>
                   <option value="HOUSE">House</option>
@@ -669,10 +692,7 @@ export default function SmartBuilderClient() {
                     </Button>
                   </div>
                   <div
-                    ref={node => {
-                      editorRef.current = node
-                      if (node && node.innerHTML !== descriptionHtml) node.innerHTML = descriptionHtml
-                    }}
+                    ref={editorRef}
                     contentEditable
                     suppressContentEditableWarning
                     onInput={(e) => setDescriptionHtml(e.currentTarget.innerHTML)}
@@ -887,6 +907,17 @@ export default function SmartBuilderClient() {
               ) : (
                 <>
                   <Col md={4}>
+                    <Form.Label className="fw-semibold">Price Display Mode</Form.Label>
+                    <Form.Select
+                      value={priceType}
+                      onChange={(e) => setPriceType(e.target.value as 'fixed' | 'starting_from' | 'contact_for_price')}
+                    >
+                      <option value="fixed">Fixed / Range Price</option>
+                      <option value="starting_from">Starting From</option>
+                      <option value="contact_for_price">Contact for Price</option>
+                    </Form.Select>
+                  </Col>
+                  <Col md={4}>
                     <Form.Label className="fw-semibold">
                       {commerceMode === 'SALE' ? 'Asking / Starting Price' : 'Selling Price'} ({currencySign}) *
                     </Form.Label>
@@ -894,7 +925,8 @@ export default function SmartBuilderClient() {
                       <InputGroup.Text>{currencySign}</InputGroup.Text>
                       <Form.Control
                         type="number"
-                        value={priceMin}
+                        disabled={priceType === 'contact_for_price'}
+                        value={priceType === 'contact_for_price' ? '0' : priceMin}
                         onChange={(e) => setPriceMin(e.target.value)}
                         placeholder="8500000"
                       />
@@ -904,7 +936,8 @@ export default function SmartBuilderClient() {
                     <Form.Label className="fw-semibold">Max / Compare Price ({currencySign})</Form.Label>
                     <Form.Control
                       type="number"
-                      value={priceMax}
+                      disabled={priceType === 'contact_for_price'}
+                      value={priceType === 'contact_for_price' ? '' : priceMax}
                       onChange={(e) => setPriceMax(e.target.value)}
                       placeholder="Optional"
                     />

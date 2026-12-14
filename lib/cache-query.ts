@@ -23,7 +23,7 @@ export function cachedQuery<Args extends unknown[], Result>(
   fn: (...args: Args) => Promise<Result>,
   keyParts: string[],
   tags: string[],
-  revalidate: number | false = 3600,
+  revalidate: number | false = 300,
 ) {
   return unstable_cache(fn, [cacheScope, ...keyParts], { tags, revalidate })
 }

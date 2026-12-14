@@ -2,7 +2,6 @@
 "use client"
 
 import AOS from 'aos'
-import 'aos/dist/aos.css'
 import dynamic from "next/dynamic"
 import { useEffect, useState } from "react"
 import AddClassBody from '../elements/AddClassBody'
@@ -15,15 +14,15 @@ import useNiceSelect from '../elements/useNiceSelect'
 import { useScrollHeader } from '../elements/useScrollHeader'
 import { useSearchFormToggle } from '../elements/useSearchFormToggle'
 import { useUIHandlers } from '../elements/useUIHandlers'
-import Footer1 from './footer/Footer1'
-import Footer2 from './footer/Footer2'
-import Footer3 from './footer/Footer3'
-import Footer4 from './footer/Footer4'
-import Header1 from "./header/Header1"
-import Header2 from './header/Header2'
-import Header3 from './header/Header3'
-import Header4 from './header/Header4'
-import Header5 from './header/Header5'
+const Footer1 = dynamic(() => import('./footer/Footer1'))
+const Footer2 = dynamic(() => import('./footer/Footer2'))
+const Footer3 = dynamic(() => import('./footer/Footer3'))
+const Footer4 = dynamic(() => import('./footer/Footer4'))
+const Header1 = dynamic(() => import('./header/Header1'))
+const Header2 = dynamic(() => import('./header/Header2'))
+const Header3 = dynamic(() => import('./header/Header3'))
+const Header4 = dynamic(() => import('./header/Header4'))
+const Header5 = dynamic(() => import('./header/Header5'))
 import MobileMenu from './MobileMenu'
 import MobileBottomNav from './MobileBottomNav'
 import { MobileUIProvider } from './MobileUIContext'

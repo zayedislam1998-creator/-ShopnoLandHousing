@@ -30,12 +30,19 @@ async function main() {
         null
       : null
 
-    const existing = await prisma.property.findFirst({
+    const matches = await prisma.property.findMany({
       where: { OR: [{ sku: item.sku }, { slug: item.slug }] },
-      select: { id: true },
+      select: { id: true, sku: true, slug: true, isPublished: true },
     })
 
-    const data = {
+    if (matches.length > 1) {
+      throw new Error(
+        `SKU "${item.sku}" and slug "${item.slug}" belong to two different existing records (${matches.map((m) => m.id).join(', ')}).`,
+      )
+    }
+
+    const existing = matches[0] ?? null
+    const baseData = {
       sku: item.sku,
       slug: item.slug,
       title: item.title,
@@ -54,7 +61,6 @@ async function main() {
       amenities: item.amenities,
       tags: item.tags,
       isFeatured: item.isFeatured,
-      isPublished: forcePublish ? true : item.isPublished,
       sortOrder: item.sortOrder,
       categoryId,
       seoMeta: item.seoMeta,
@@ -68,11 +74,19 @@ async function main() {
       }
       await prisma.property.update({
         where: { id: existing.id },
-        data,
+        data: {
+          ...baseData,
+          isPublished: forcePublish ? true : item.explicitPublish ? item.isPublished : existing.isPublished,
+        },
       })
       updated++
     } else {
-      await prisma.property.create({ data })
+      await prisma.property.create({
+        data: {
+          ...baseData,
+          isPublished: forcePublish ? true : item.isPublished,
+        },
+      })
       created++
     }
   }

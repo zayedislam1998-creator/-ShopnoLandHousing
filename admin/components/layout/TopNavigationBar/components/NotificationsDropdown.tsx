@@ -1,6 +1,5 @@
 'use client'
 
-import { NOTIFICATIONS_CHANNEL, NOTIFICATIONS_STORAGE_KEY } from '@/components/common/ContentUpdateListener'
 import IconifyIcon from '@admin/components/wrappers/IconifyIcon'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
@@ -37,7 +36,6 @@ export default function NotificationsDropdown({
 }) {
   const pathname = usePathname()
   const mountedPath = useRef<string | null>(null)
-  const knownNotificationVersion = useRef<number | null>(null)
   const [items, setItems] = useState<BellNotificationItem[]>(initialItems)
   const [unreadCount, setUnreadCount] = useState<number>(initialUnreadCount)
   const [filter, setFilter] = useState<'all' | 'unread' | 'read'>('all')
@@ -70,66 +68,6 @@ export default function NotificationsDropdown({
     mountedPath.current = pathname
     void refreshNotifications(false)
   }, [pathname, refreshNotifications])
-
-  useEffect(() => {
-    const syncAll = () => {
-      void refreshNotifications(true)
-      window.dispatchEvent(new CustomEvent('shopnoland:admin-notifications-sync'))
-    }
-
-    const onStorage = (event: StorageEvent) => {
-      if (event.key === NOTIFICATIONS_STORAGE_KEY) {
-        syncAll()
-      }
-    }
-    window.addEventListener('storage', onStorage)
-
-    let channel: BroadcastChannel | null = null
-    if (typeof BroadcastChannel !== 'undefined') {
-      channel = new BroadcastChannel(NOTIFICATIONS_CHANNEL)
-      channel.onmessage = () => {
-        syncAll()
-      }
-    }
-
-    let sse: EventSource | null = null
-    if (typeof EventSource !== 'undefined') {
-      sse = new EventSource('/api/site-events?scope=admin')
-      sse.addEventListener('ready', (event) => {
-        try {
-          const data = JSON.parse((event as MessageEvent).data) as { notificationVersion?: number }
-          if (typeof data.notificationVersion === 'number') {
-            if (
-              knownNotificationVersion.current !== null &&
-              data.notificationVersion > knownNotificationVersion.current
-            ) {
-              syncAll()
-            }
-            knownNotificationVersion.current = data.notificationVersion
-          }
-        } catch {
-          // Ignore malformed ready payload
-        }
-      })
-      sse.addEventListener('notifications', (event) => {
-        try {
-          const data = JSON.parse((event as MessageEvent).data) as { at?: number }
-          if (typeof data.at === 'number') {
-            knownNotificationVersion.current = Math.max(knownNotificationVersion.current ?? 0, data.at)
-          }
-        } catch {
-          // Ignore malformed payload
-        }
-        syncAll()
-      })
-    }
-
-    return () => {
-      window.removeEventListener('storage', onStorage)
-      channel?.close()
-      sse?.close()
-    }
-  }, [refreshNotifications])
 
   const markRead = async (id: string) => {
     const target = items.find((i) => i.id === id)

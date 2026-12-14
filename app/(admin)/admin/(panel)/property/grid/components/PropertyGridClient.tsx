@@ -8,7 +8,6 @@ import { toast } from 'react-toastify'
 import AdminPagination from '@admin/components/AdminPagination'
 import { useAdminSettings } from '@admin/context/useAdminSettings'
 import IconifyIcon from '@admin/components/wrappers/IconifyIcon'
-import { notifySiteContentUpdated } from '@/components/common/ContentUpdateListener'
 import type { PropertyDTO } from '@/lib/properties'
 
 const PAGE_SIZE = 10
@@ -84,7 +83,6 @@ export default function PropertyGridClient({
                         try {
                           const res = await fetch(`/api/admin/properties/${item.id}`, { method: 'DELETE' })
                           if (!res.ok) throw new Error('Delete failed')
-                          notifySiteContentUpdated()
                           toast.success('Deleted')
                           if (items.length === 1 && page > 1) navigate(page - 1)
                           else router.refresh()

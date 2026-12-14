@@ -15,7 +15,7 @@ export async function GET(request: Request, { params }: RouteContext<'/api/admin
   if ((side !== 'front' && side !== 'back') || !rawRevision || !/^\d{1,9}$/.test(rawRevision) || revision < 1) {
     return kycJson({ error: 'Document not found.' }, 404)
   }
-  const key = getKycEncryptionKey()
+  const key = await getKycEncryptionKey()
   if (!key) return kycJson({ error: 'Verification documents are unavailable.' }, 503)
 
   const row = await prisma.kycApplication.findUnique({

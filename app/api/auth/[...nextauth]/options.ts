@@ -1,26 +1,10 @@
-import { createHmac } from 'node:crypto'
 import type { NextAuthOptions } from 'next-auth'
 import CredentialsProvider from 'next-auth/providers/credentials'
 import bcrypt from 'bcryptjs'
 import { prisma } from '@/lib/prisma'
+import { getOrCreateAuthSecret } from '@/lib/server-config'
 
-function resolveAuthSecret(): string | undefined {
-  const explicit = process.env.NEXTAUTH_SECRET?.trim()
-  if (explicit) return explicit
-  if (process.env.NODE_ENV !== 'production') return 'shopnoland-local-dev-secret'
-  const dbUrl = process.env.DATABASE_URL?.trim()
-  if (!dbUrl) return undefined
-  try {
-    const parsed = new URL(dbUrl)
-    if (!parsed.password) return undefined
-    // Allows production deploys with only DATABASE_URL configured without embedding a static secret in source.
-    return createHmac('sha256', 'shopnoland-nextauth-session-v1').update(dbUrl).digest('hex')
-  } catch {
-    return undefined
-  }
-}
-
-export const options: NextAuthOptions = {
+const baseOptions: Omit<NextAuthOptions, 'secret'> = {
   providers: [
     CredentialsProvider({
       name: 'credentials',
@@ -66,7 +50,6 @@ export const options: NextAuthOptions = {
       },
     }),
   ],
-  secret: resolveAuthSecret(),
   session: {
     strategy: 'jwt',
     maxAge: 24 * 60 * 60,
@@ -102,4 +85,11 @@ export const options: NextAuthOptions = {
       return session
     },
   },
+}
+
+export async function getAuthOptions(): Promise<NextAuthOptions> {
+  return {
+    ...baseOptions,
+    secret: await getOrCreateAuthSecret(),
+  }
 }

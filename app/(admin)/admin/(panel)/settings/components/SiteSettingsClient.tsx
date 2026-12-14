@@ -1,13 +1,12 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Button, Card, CardBody, CardHeader, Col, Form, Nav, Row, Spinner, Tab } from 'react-bootstrap'
 import { toast } from 'react-toastify'
 import MediaPickerModal from '@admin/components/media/MediaPickerModal'
 import PhotoEditorModal from '@admin/components/media/PhotoEditorModal'
 import IconifyIcon from '@admin/components/wrappers/IconifyIcon'
-import { notifySiteContentUpdated } from '@/components/common/ContentUpdateListener'
 import type { PublicSiteSettings } from '@/lib/site-settings'
 
 type PickerField =
@@ -16,13 +15,106 @@ type PickerField =
   | { group: 'seoMeta'; key: 'ogImage' }
   | null
 
-export default function SiteSettingsClient({ initialSettings }: { initialSettings: PublicSiteSettings }) {
+export default function SiteSettingsClient({
+  initialSettings,
+  isAdmin = false,
+}: {
+  initialSettings: PublicSiteSettings
+  isAdmin?: boolean
+}) {
   const router = useRouter()
   const [form, setForm] = useState<PublicSiteSettings>(initialSettings)
   const [saving, setSaving] = useState(false)
   const [pickerTarget, setPickerTarget] = useState<PickerField>(null)
   const [logoEditorKey, setLogoEditorKey] = useState<'logoUrl' | 'logoLightUrl' | 'faviconUrl' | null>(null)
   const [logoDims, setLogoDims] = useState<Record<string, string>>({})
+  const [smtpForm, setSmtpForm] = useState({
+    enabled: false,
+    host: '',
+    port: '587',
+    secure: false,
+    user: '',
+    password: '',
+    hasPassword: false,
+    fromEmail: '',
+    fromName: 'ShopnoLand Housing',
+  })
+  const [smtpLoaded, setSmtpLoaded] = useState(false)
+  const [smtpSaving, setSmtpSaving] = useState(false)
+  const [smtpTesting, setSmtpTesting] = useState(false)
+  const [smtpTestRecipient, setSmtpTestRecipient] = useState('')
+
+  useEffect(() => {
+    if (!isAdmin) return
+    fetch('/api/admin/settings/smtp')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!data?.smtp) return
+        setSmtpForm({
+          enabled: Boolean(data.smtp.enabled),
+          host: data.smtp.host ?? '',
+          port: String(data.smtp.port ?? 587),
+          secure: Boolean(data.smtp.secure),
+          user: data.smtp.user ?? '',
+          password: '',
+          hasPassword: Boolean(data.smtp.hasPassword),
+          fromEmail: data.smtp.fromEmail ?? '',
+          fromName: data.smtp.fromName ?? 'ShopnoLand Housing',
+        })
+        setSmtpLoaded(true)
+      })
+      .catch(() => {})
+  }, [isAdmin])
+
+  const handleSaveSmtp = async () => {
+    setSmtpSaving(true)
+    try {
+      const res = await fetch('/api/admin/settings/smtp', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          enabled: smtpForm.enabled,
+          host: smtpForm.host,
+          port: Number(smtpForm.port) || 587,
+          secure: smtpForm.secure,
+          user: smtpForm.user,
+          ...(smtpForm.password ? { password: smtpForm.password } : {}),
+          fromEmail: smtpForm.fromEmail,
+          fromName: smtpForm.fromName,
+        }),
+      })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.error || 'Could not save SMTP settings')
+      setSmtpForm((prev) => ({
+        ...prev,
+        password: '',
+        hasPassword: Boolean(data.smtp?.hasPassword),
+      }))
+      toast.success('SMTP settings saved securely in database.')
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'SMTP save failed')
+    } finally {
+      setSmtpSaving(false)
+    }
+  }
+
+  const handleTestSmtp = async () => {
+    setSmtpTesting(true)
+    try {
+      const res = await fetch('/api/admin/settings/smtp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ to: smtpTestRecipient.trim() || undefined }),
+      })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.error || 'Test email failed')
+      toast.success(`Test email sent to ${data.to}`)
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Test email failed')
+    } finally {
+      setSmtpTesting(false)
+    }
+  }
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -38,7 +130,6 @@ export default function SiteSettingsClient({ initialSettings }: { initialSetting
       if (data.settings) setForm(data.settings)
 
       router.refresh()
-      notifySiteContentUpdated()
       toast.success('Site settings saved.')
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Save failed')
@@ -98,6 +189,14 @@ export default function SiteSettingsClient({ initialSettings }: { initialSetting
                     SEO &amp; Meta
                   </Nav.Link>
                 </Nav.Item>
+                {isAdmin && (
+                  <Nav.Item>
+                    <Nav.Link eventKey="smtp">
+                      <IconifyIcon icon="ri:mail-settings-line" className="me-1" />
+                      Email / SMTP
+                    </Nav.Link>
+                  </Nav.Item>
+                )}
               </Nav>
 
               <Button type="submit" variant="primary" disabled={saving}>
@@ -234,7 +333,7 @@ export default function SiteSettingsClient({ initialSettings }: { initialSetting
                               <IconifyIcon icon="ri:folder-image-line" className="me-1" />
                               Choose
                             </Button>
-                            {form[key] && (
+                            {form[key] && !form[key].toLowerCase().split('?')[0].endsWith('.svg') && form[key].startsWith('/') && (
                               <Button
                                 size="sm"
                                 variant="outline-secondary"
@@ -632,6 +731,130 @@ export default function SiteSettingsClient({ initialSettings }: { initialSetting
                     </Col>
                   </Row>
                 </Tab.Pane>
+
+                {isAdmin && (
+                  <Tab.Pane eventKey="smtp">
+                    <Row className="g-3">
+                      <Col md={12}>
+                        <div className="alert alert-info mb-1 py-2 small">
+                          SMTP credentials are stored encrypted in PostgreSQL (no <code>.env</code> keys required). Leave disabled until you are ready to enable staff password reset and system emails.
+                        </div>
+                      </Col>
+                      <Col md={12}>
+                        <Form.Check
+                          type="switch"
+                          id="smtp-enabled-switch"
+                          label="Enable SMTP Email Delivery (Password Reset & System Emails)"
+                          checked={smtpForm.enabled}
+                          onChange={(e) => setSmtpForm({ ...smtpForm, enabled: e.target.checked })}
+                        />
+                      </Col>
+                      <Col md={6}>
+                        <Form.Group>
+                          <Form.Label>SMTP Host</Form.Label>
+                          <Form.Control
+                            placeholder="smtp.hostinger.com or smtp.gmail.com"
+                            value={smtpForm.host}
+                            onChange={(e) => setSmtpForm({ ...smtpForm, host: e.target.value })}
+                          />
+                        </Form.Group>
+                      </Col>
+                      <Col md={3}>
+                        <Form.Group>
+                          <Form.Label>Port</Form.Label>
+                          <Form.Control
+                            type="number"
+                            min={1}
+                            max={65535}
+                            value={smtpForm.port}
+                            onChange={(e) => setSmtpForm({ ...smtpForm, port: e.target.value })}
+                          />
+                        </Form.Group>
+                      </Col>
+                      <Col md={3} className="d-flex align-items-end pb-1">
+                        <Form.Check
+                          type="switch"
+                          id="smtp-secure-switch"
+                          label="Use SSL/TLS (Port 465)"
+                          checked={smtpForm.secure}
+                          onChange={(e) => setSmtpForm({ ...smtpForm, secure: e.target.checked })}
+                        />
+                      </Col>
+                      <Col md={6}>
+                        <Form.Group>
+                          <Form.Label>SMTP Username</Form.Label>
+                          <Form.Control
+                            placeholder="noreply@shopnolandhousing.com"
+                            value={smtpForm.user}
+                            onChange={(e) => setSmtpForm({ ...smtpForm, user: e.target.value })}
+                          />
+                        </Form.Group>
+                      </Col>
+                      <Col md={6}>
+                        <Form.Group>
+                          <Form.Label>
+                            SMTP Password / App Password{' '}
+                            {smtpForm.hasPassword && (
+                              <span className="text-success small fw-normal">(Saved — leave blank to keep current)</span>
+                            )}
+                          </Form.Label>
+                          <Form.Control
+                            type="password"
+                            autoComplete="new-password"
+                            placeholder={smtpForm.hasPassword ? '••••••••••••' : 'Enter SMTP password'}
+                            value={smtpForm.password}
+                            onChange={(e) => setSmtpForm({ ...smtpForm, password: e.target.value })}
+                          />
+                        </Form.Group>
+                      </Col>
+                      <Col md={6}>
+                        <Form.Group>
+                          <Form.Label>Sender (From) Email</Form.Label>
+                          <Form.Control
+                            type="email"
+                            placeholder="noreply@shopnolandhousing.com"
+                            value={smtpForm.fromEmail}
+                            onChange={(e) => setSmtpForm({ ...smtpForm, fromEmail: e.target.value })}
+                          />
+                        </Form.Group>
+                      </Col>
+                      <Col md={6}>
+                        <Form.Group>
+                          <Form.Label>Sender Display Name</Form.Label>
+                          <Form.Control
+                            placeholder="ShopnoLand Housing"
+                            value={smtpForm.fromName}
+                            onChange={(e) => setSmtpForm({ ...smtpForm, fromName: e.target.value })}
+                          />
+                        </Form.Group>
+                      </Col>
+                      <Col md={12} className="d-flex flex-wrap align-items-center justify-content-between gap-2 pt-2 border-top">
+                        <div className="d-flex align-items-center gap-2">
+                          <Form.Control
+                            size="sm"
+                            type="email"
+                            placeholder="Test email recipient (optional)"
+                            style={{ width: 240 }}
+                            value={smtpTestRecipient}
+                            onChange={(e) => setSmtpTestRecipient(e.target.value)}
+                          />
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline-secondary"
+                            disabled={!smtpLoaded || smtpTesting || !smtpForm.host || !smtpForm.fromEmail}
+                            onClick={handleTestSmtp}
+                          >
+                            {smtpTesting ? 'Sending...' : 'Send Test Email'}
+                          </Button>
+                        </div>
+                        <Button type="button" variant="success" disabled={smtpSaving} onClick={handleSaveSmtp}>
+                          {smtpSaving ? 'Saving SMTP...' : 'Save SMTP Settings'}
+                        </Button>
+                      </Col>
+                    </Row>
+                  </Tab.Pane>
+                )}
               </Tab.Content>
             </CardBody>
           </Card>

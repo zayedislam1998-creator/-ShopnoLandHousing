@@ -11,13 +11,13 @@ export const metadata: Metadata = {
 }
 
 export default async function SiteSettingsPage() {
-  await requirePanelUser()
+  const user = await requirePanelUser()
   const settings = await getSiteSettings()
 
   return (
     <>
       <PageTitle title="Site Settings & Branding" subName="Settings" />
-      <SiteSettingsClient initialSettings={settings} />
+      <SiteSettingsClient initialSettings={settings} isAdmin={user.role === 'ADMIN'} />
     </>
   )
 }

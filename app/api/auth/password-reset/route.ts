@@ -1,21 +1,37 @@
 import { createHash, randomBytes } from 'node:crypto'
 import bcrypt from 'bcryptjs'
 import { NextResponse } from 'next/server'
+import { parseJsonObject } from '@/lib/api-utils'
 import { prisma } from '@/lib/prisma'
+import { checkRateLimit, getClientIp } from '@/lib/rate-limit'
+import { getRequestOrigin } from '@/lib/request-origin'
+import { isEmailDeliveryConfigured, sendSystemEmail } from '@/lib/smtp'
 
 const digest = (value: string) => createHash('sha256').update(value).digest('hex')
 const accepted = () => NextResponse.json({ ok: true }, { status: 202 })
 
 export async function POST(request: Request) {
-  const apiKey = process.env.RESEND_API_KEY
-  const sender = process.env.PASSWORD_RESET_FROM
-  const site = process.env.NEXTAUTH_URL
-  if (!apiKey || !sender || !site) {
-    return NextResponse.json({ error: 'Password reset email is currently unavailable.' }, { status: 503 })
+  const ip = getClientIp(request)
+  const limit = checkRateLimit('password-reset-req', ip, 10, 15 * 60_000)
+  if (!limit.allowed) {
+    return NextResponse.json(
+      { error: 'Too many requests. Please try again later.' },
+      { status: 429, headers: { 'Retry-After': String(limit.retryAfterSec) } },
+    )
   }
 
-  const data = await request.json().catch(() => null)
-  const email = typeof data?.email === 'string' ? data.email.trim().toLowerCase() : ''
+  if (!(await isEmailDeliveryConfigured())) {
+    return NextResponse.json(
+      { error: 'Password reset email is not configured yet. Configure SMTP in Admin Settings.' },
+      { status: 503 },
+    )
+  }
+  const site = await getRequestOrigin(request)
+
+  const parsed = await parseJsonObject(request)
+  if (!parsed.ok) return parsed.response
+  const data = parsed.data
+  const email = typeof data.email === 'string' ? data.email.trim().toLowerCase() : ''
   if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return NextResponse.json({ error: 'Enter a valid email address.' }, { status: 400 })
   }
@@ -45,18 +61,11 @@ export async function POST(request: Request) {
   const link = new URL('/admin/auth/reset-password', site)
   link.hash = token
   try {
-    const response = await fetch('https://api.resend.com/emails', {
-      method: 'POST',
-      headers: { Authorization: 'Bearer ' + apiKey, 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        from: sender,
-        to: [email],
-        subject: 'Reset your ShopnoLand staff password',
-        text: 'Set a new password within 30 minutes: ' + link.href + '\n\nIf you did not request this, you can ignore this email.',
-      }),
-      signal: AbortSignal.timeout(8000),
+    await sendSystemEmail({
+      to: email,
+      subject: 'Reset your ShopnoLand staff password',
+      text: 'Set a new password within 30 minutes: ' + link.href + '\n\nIf you did not request this, you can ignore this email.',
     })
-    if (!response.ok) throw new Error('Email provider returned HTTP ' + response.status)
   } catch {
     await prisma.user.updateMany({
       where: { id: user.id, passwordResetHash: tokenHash },
@@ -68,9 +77,20 @@ export async function POST(request: Request) {
 }
 
 export async function PATCH(request: Request) {
-  const data = await request.json().catch(() => null)
-  const token = typeof data?.token === 'string' ? data.token : ''
-  const password = typeof data?.password === 'string' ? data.password : ''
+  const ip = getClientIp(request)
+  const limit = checkRateLimit('password-reset-apply', ip, 15, 15 * 60_000)
+  if (!limit.allowed) {
+    return NextResponse.json(
+      { error: 'Too many requests. Please try again later.' },
+      { status: 429, headers: { 'Retry-After': String(limit.retryAfterSec) } },
+    )
+  }
+
+  const parsed = await parseJsonObject(request)
+  if (!parsed.ok) return parsed.response
+  const data = parsed.data
+  const token = typeof data.token === 'string' ? data.token : ''
+  const password = typeof data.password === 'string' ? data.password : ''
   if (!/^[0-9a-f]{64}$/.test(token) || password.length < 12 || Buffer.byteLength(password) > 72) {
     return NextResponse.json({ error: 'Use a valid link and a password with at least 12 characters and at most 72 bytes.' }, { status: 400 })
   }

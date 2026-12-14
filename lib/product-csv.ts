@@ -11,6 +11,7 @@ export type ParsedCategoryPlan = {
   nameBn: string | null
   sortOrder: number
   isPublished: boolean
+  explicitPublish: boolean
   parentSlug: string | null
 }
 
@@ -34,6 +35,7 @@ export type ParsedProductPlan = {
   tags: string[]
   isFeatured: boolean
   isPublished: boolean
+  explicitPublish: boolean
   sortOrder: number
   categorySlug: string | null
   seoMeta: Prisma.InputJsonValue
@@ -131,6 +133,8 @@ export function parseProductCsv(csvText: string): {
 
   const categoryMap = new Map<string, ParsedCategoryPlan>()
   const products: ParsedProductPlan[] = []
+  const seenSkus = new Set<string>()
+  const seenSlugs = new Set<string>()
 
   for (const [idx, row] of parsed.data.entries()) {
     const sku = clean(row.sku)
@@ -140,27 +144,41 @@ export function parseProductCsv(csvText: string): {
       errors.push(`Row ${idx + 2}: missing required sku, slug, or product name.`)
       continue
     }
+    if (seenSkus.has(sku)) {
+      errors.push(`Row ${idx + 2}: duplicate sku "${sku}" in CSV.`)
+      continue
+    }
+    if (seenSlugs.has(slug)) {
+      errors.push(`Row ${idx + 2}: duplicate slug "${slug}" in CSV.`)
+      continue
+    }
+    seenSkus.add(sku)
+    seenSlugs.add(slug)
 
     const parentSlug = clean(row.category_slug)
+    const parentPubRaw = clean(row.category_publish_status).toLowerCase()
     if (parentSlug && !categoryMap.has(parentSlug)) {
       categoryMap.set(parentSlug, {
         slug: parentSlug,
         name: clean(row.category_name_en) || clean(row.category_name_bn) || parentSlug,
         nameBn: clean(row.category_name_bn) || null,
         sortOrder: parseIntOrNull(row.category_sort_order) ?? 0,
-        isPublished: clean(row.category_publish_status).toLowerCase() === 'published',
+        isPublished: parentPubRaw === 'published',
+        explicitPublish: parentPubRaw !== '',
         parentSlug: null,
       })
     }
 
     const subSlug = clean(row.subcategory_slug)
-    if (subSlug && !categoryMap.has(subSlug)) {
+    const subPubRaw = clean(row.subcategory_publish_status).toLowerCase()
+    if (subSlug && subSlug !== parentSlug && !categoryMap.has(subSlug)) {
       categoryMap.set(subSlug, {
         slug: subSlug,
         name: clean(row.subcategory_name_en) || clean(row.subcategory_name_bn) || subSlug,
         nameBn: clean(row.subcategory_name_bn) || null,
         sortOrder: parseIntOrNull(row.subcategory_sort_order) ?? 0,
-        isPublished: clean(row.subcategory_publish_status).toLowerCase() === 'published',
+        isPublished: subPubRaw === 'published',
+        explicitPublish: subPubRaw !== '',
         parentSlug: parentSlug || null,
       })
     }
@@ -216,6 +234,7 @@ export function parseProductCsv(csvText: string): {
       keywords: parseCsvList(row.seo_keywords),
     }
 
+    const pubRaw = clean(row.publish_status).toLowerCase()
     products.push({
       sku,
       slug,
@@ -235,7 +254,8 @@ export function parseProductCsv(csvText: string): {
       amenities: features,
       tags,
       isFeatured: ['1', 'true', 'yes'].includes(clean(row.is_featured).toLowerCase()),
-      isPublished: clean(row.publish_status).toLowerCase() === 'published',
+      isPublished: pubRaw === 'published',
+      explicitPublish: pubRaw !== '',
       sortOrder: parseIntOrNull(row.sort_order) ?? idx + 1,
       categorySlug: subSlug || parentSlug || null,
       seoMeta: seoMeta as Prisma.InputJsonValue,
@@ -268,7 +288,7 @@ export async function upsertCategoriesFromPlan(
         nameBn: cat.nameBn,
         sortOrder: cat.sortOrder,
         isActive: true,
-        isPublished: options?.forcePublish ? true : cat.isPublished,
+        ...(options?.forcePublish ? { isPublished: true } : cat.explicitPublish ? { isPublished: cat.isPublished } : {}),
       },
       create: {
         slug: cat.slug,
@@ -296,7 +316,7 @@ export async function upsertCategoriesFromPlan(
         sortOrder: sub.sortOrder,
         parentId,
         isActive: true,
-        isPublished: options?.forcePublish ? true : sub.isPublished,
+        ...(options?.forcePublish ? { isPublished: true } : sub.explicitPublish ? { isPublished: sub.isPublished } : {}),
       },
       create: {
         slug: sub.slug,

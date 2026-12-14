@@ -2,11 +2,11 @@ import { groups, isGroup } from './operations/catalog'
 
 type Query = Record<string, string | string[] | undefined>
 
-export function returnPath(query: Query) {
+export function returnPath(query: Query, originHint?: string) {
   const value = query.redirectTo ?? query.callbackUrl
   if (typeof value !== 'string' || !value || value.length > 1024 || /[\\\s\x00-\x1f]/.test(value)) return ''
   try {
-    const origin = new URL(process.env.NEXTAUTH_URL || 'http://localhost:3000')
+    const origin = new URL(originHint || process.env.NEXTAUTH_URL || 'http://localhost:3000')
     const url = new URL(value, origin)
     if ((!value.startsWith('/') && !value.startsWith(origin.origin + '/')) ||
         value.startsWith('//') || url.origin !== origin.origin || url.username || url.password) return ''

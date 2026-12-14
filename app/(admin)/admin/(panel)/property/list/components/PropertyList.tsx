@@ -8,7 +8,6 @@ import { Badge, Button, Card, CardBody, CardHeader, Col, Form, InputGroup, Row, 
 import { toast } from 'react-toastify'
 import { useAdminSettings } from '@admin/context/useAdminSettings'
 import IconifyIcon from '@admin/components/wrappers/IconifyIcon'
-import { notifySiteContentUpdated } from '@/components/common/ContentUpdateListener'
 import type { PropertyDTO } from '@/lib/properties'
 
 type PropertyStats = {
@@ -47,7 +46,6 @@ export default function PropertyListClient({ items, stats, query, statusFilter, 
       })
       if (!res.ok) throw new Error('Update failed')
       startTransition(() => router.refresh())
-      notifySiteContentUpdated()
       toast.success('Property updated')
     } catch {
       toast.error('Failed to update property')
@@ -62,7 +60,6 @@ export default function PropertyListClient({ items, stats, query, statusFilter, 
     try {
       const res = await fetch('/api/admin/properties/' + item.id, { method: 'DELETE' })
       if (!res.ok) throw new Error('Delete failed')
-      notifySiteContentUpdated()
       toast.success('Property deleted')
       if (items.length === 1 && page > 1) navigate(query, statusFilter, pendingOnly, page - 1)
       else startTransition(() => router.refresh())

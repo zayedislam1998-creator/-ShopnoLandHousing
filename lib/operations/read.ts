@@ -26,7 +26,6 @@ const views: Record<string,string> = {
   dispatch: 'SELECT recipient AS "Recipient",channel AS "Channel",status AS "Status",error AS "Delivery detail","createdAt" AS "Queued" FROM "CommunicationLog" ORDER BY "createdAt" DESC,id',
   alerts: `SELECT name AS "New inquiry",subject AS "Subject","createdAt" AS "Received" FROM "Inquiry" WHERE status='NEW' ORDER BY "createdAt" DESC,id`,
   settings: `SELECT COALESCE(s."billingDay",5) AS "Billing day",COALESCE(s."graceDays",5) AS "Grace days",COALESCE(s."lateFeePercent",0) AS "Late fee (%)" FROM (VALUES (1)) d(n) LEFT JOIN "OperationsSettings" s ON s.id='default'`,
-  access: `SELECT * FROM (VALUES ('ADMIN','Manage operational records, approve commissions and record payouts'),('AGENT','Staff dashboard and existing CRM tools'),('VENDOR','Own account and submissions'),('CUSTOMER','Own account and inquiries')) AS r("Role","Access")`,
 }
 
 // Only these static statements can be selected by the caller. Filter values use bound parameters.
@@ -51,6 +50,7 @@ const sources: Record<string,string> = {
   templates:'SELECT id,name FROM "CommunicationTemplate" WHERE "isActive"',
 }
 export async function getOptions(source: string) {
+  if (!Object.hasOwn(sources, source)) throw new Error('Unknown option source')
   return prisma.$queryRaw<Array<{ id:string;name:string }>>(Prisma.sql`SELECT * FROM (${Prisma.raw(sources[source])}) source ORDER BY name,id`)
 }
 
@@ -85,6 +85,7 @@ export function getRows(group:string, tab:string, page:number, status:string, ex
   if (!source) throw new Error('Unknown report')
   const filter = tab === 'units' && ['VACANT','OCCUPIED','RESERVED','UNDER_MAINTENANCE'].includes(status)
     ? Prisma.sql`WHERE "Status"::text=${status}` : Prisma.empty
-  const limit = exporting ? Prisma.empty : Prisma.sql`LIMIT 51 OFFSET ${(page-1)*50}`
+  const safePage = Math.max(1, Math.floor(Number.isFinite(page) ? page : 1))
+  const limit = exporting ? Prisma.empty : Prisma.sql`LIMIT 51 OFFSET ${(safePage-1)*50}`
   return prisma.$queryRaw<Row[]>(Prisma.sql`SELECT * FROM (${Prisma.raw(source)}) records ${filter} ${limit}`)
 }

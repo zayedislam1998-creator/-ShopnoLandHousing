@@ -12,10 +12,11 @@ export async function GET() {
   }
 
   const [testimonials, reviews] = await Promise.all([
-    prisma.testimonial.findMany({ orderBy: [{ sortOrder: 'asc' }, { createdAt: 'desc' }] }),
+    prisma.testimonial.findMany({ orderBy: [{ sortOrder: 'asc' }, { createdAt: 'desc' }], take: 100 }),
     prisma.review.findMany({
       include: { property: { select: { id: true, title: true, slug: true } } },
       orderBy: { createdAt: 'desc' },
+      take: 200,
     }),
   ])
 

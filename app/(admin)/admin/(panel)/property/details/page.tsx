@@ -2,7 +2,7 @@ import { formatProductPrice } from '@/lib/product-display'
 import PageTitle from '@admin/components/PageTitle'
 import { prisma } from '@/lib/prisma'
 import { propertyInclude, serializeProperty } from '@/lib/properties'
-import { getSiteSettings } from '@/lib/site-settings'
+import { getRenderSiteSettings } from '@/lib/site-settings'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { Badge, Card, CardBody, CardHeader, Col, Row } from 'react-bootstrap'
@@ -15,7 +15,7 @@ export default async function AdminPropertyDetailsPage({
 }: {
   searchParams: Promise<{ id?: string }>
 }) {
-  const [{ id }, settings] = await Promise.all([searchParams, getSiteSettings()])
+  const [{ id }, settings] = await Promise.all([searchParams, getRenderSiteSettings()])
   const currency = settings.currencySign || '৳'
 
   const row = id

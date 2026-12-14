@@ -1,6 +1,5 @@
 'use client'
 
-import { notifyAdminNotificationsUpdated } from '@/components/common/ContentUpdateListener'
 import { useSiteSettings } from '@/components/common/SiteSettingsProvider'
 import type { ListingFlowConfig } from '@/lib/listing-flow'
 import { Calendar, CheckCircle2, MessageSquare, Minus, Phone, Plus, ShieldCheck, ShoppingBag } from 'lucide-react'
@@ -157,7 +156,6 @@ export default function PropertyOrderActions({
         return
       }
       const refId = typeof data?.inquiry?.id === 'string' ? data.inquiry.id.slice(-8).toUpperCase() : 'CONFIRMED'
-      notifyAdminNotificationsUpdated()
       setSubmittedRef(refId)
       setNote('')
     } catch {

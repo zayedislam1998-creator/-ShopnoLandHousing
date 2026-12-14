@@ -28,16 +28,28 @@ export async function GET(request: Request, { params }: { params: Promise<{ fold
       if (!allowed) return missing()
     }
   }
+  const versionParam = new URL(request.url).searchParams.get('v')
+  const isVersionedSiteAsset = Boolean(site && asset.revision && versionParam === String(asset.revision))
   const headers = new Headers({
     'Content-Type': asset.mimeType, 'X-Content-Type-Options': 'nosniff',
-    'Cache-Control': site ? 'public, no-cache' : 'private, no-store',
+    'Cache-Control': isVersionedSiteAsset
+      ? 'public, max-age=31536000, immutable'
+      : site
+        ? 'public, no-cache'
+        : 'private, no-store',
   })
   if (!site) headers.set('Vary', 'Cookie')
   if (asset.mimeType === 'image/svg+xml') headers.set('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; sandbox")
   const etag = '"' + asset.id + '-' + asset.revision + '"'
   if (site && asset.revision) {
     headers.set('ETag', etag)
-    if (request.headers.get('if-none-match') === etag) return new Response(null, { status: 304, headers })
+    const ifNoneMatch = request.headers.get('if-none-match')
+    if (ifNoneMatch) {
+      const candidates = ifNoneMatch.split(',').map((tag) => tag.trim().replace(/^W\//i, ''))
+      if (candidates.includes(etag) || candidates.includes('*')) {
+        return new Response(null, { status: 304, headers })
+      }
+    }
   }
   const bytes = asset.revision
     ? (await prisma.mediaContent.findUnique({ where: { assetId: asset.id }, select: { bytes: true } }))?.bytes

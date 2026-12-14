@@ -73,13 +73,6 @@ export default function MemberNotificationsTab({
     return () => controller.abort()
   }, [status, category, q, reload, onUnreadCountChange])
 
-  useEffect(() => {
-    if (typeof EventSource === 'undefined') return
-    const sse = new EventSource('/api/site-events?scope=member')
-    sse.addEventListener('notifications', () => setReload((v) => v + 1))
-    return () => sse.close()
-  }, [])
-
   const toggleRead = async (item: MemberNotifItem) => {
     const nextRead = !item.isRead
     setItems((prev) => prev.map((x) => (x.id === item.id ? { ...x, isRead: nextRead } : x)))

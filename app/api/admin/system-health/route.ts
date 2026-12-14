@@ -1,5 +1,5 @@
 import fs from 'fs/promises'
-import { requireAdminUser } from '@/lib/auth'
+import { authErrorStatus, requireOperationsAdmin } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
 import os from 'os'
 import { NextResponse } from 'next/server'
@@ -13,9 +13,10 @@ async function getUploadSize() {
 
 export async function GET() {
   try {
-    await requireAdminUser()
-  } catch {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    await requireOperationsAdmin()
+  } catch (error) {
+    const status = authErrorStatus(error)
+    return NextResponse.json({ error: status === 403 ? 'Forbidden' : 'Unauthorized' }, { status })
   }
 
   const mem = process.memoryUsage()

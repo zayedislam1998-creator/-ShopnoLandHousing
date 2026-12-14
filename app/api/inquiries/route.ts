@@ -1,23 +1,45 @@
-import { NotificationCategory } from '@prisma/client'
 import { NextRequest, NextResponse } from 'next/server'
+import { NotificationCategory } from '@prisma/client'
+import { parseJsonObject, prismaErrorResponse } from '@/lib/api-utils'
 import { getCurrentUser } from '@/lib/auth'
 import { REFERRAL_COOKIE_NAME } from '@/lib/commissions'
 import { notifyAdmins, notifyUser } from '@/lib/notifications'
 import { prisma } from '@/lib/prisma'
+import { checkRateLimit, getClientIp } from '@/lib/rate-limit'
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 export async function POST(request: NextRequest) {
+  const ip = getClientIp(request)
+  const limit = checkRateLimit('inquiries', ip, 15, 10 * 60_000)
+  if (!limit.allowed) {
+    return NextResponse.json(
+      { error: 'Too many inquiries submitted. Please try again shortly.' },
+      { status: 429, headers: { 'Retry-After': String(limit.retryAfterSec) } },
+    )
+  }
+
+  const parsed = await parseJsonObject(request)
+  if (!parsed.ok) return parsed.response
+  const body = parsed.data
+
   try {
     const currentUser = await getCurrentUser()
-    const body = await request.json()
     const name = typeof body.name === 'string' ? body.name.trim().slice(0, 120) : ''
     const phone = typeof body.phone === 'string' ? body.phone.trim().slice(0, 40) : ''
     const message = typeof body.message === 'string' ? body.message.trim().slice(0, 4000) : ''
 
-    if (!name || !phone || !message) {
+    if (!name || !phone || !message || phone.length < 5) {
       return NextResponse.json(
-        { error: 'Name, phone number, and message are required.' },
+        { error: 'Name, valid phone number, and message are required.' },
         { status: 400 },
       )
+    }
+
+    const emailInput =
+      typeof body.email === 'string' ? body.email.trim().toLowerCase().slice(0, 180) || null : null
+    if (emailInput && !EMAIL_RE.test(emailInput)) {
+      return NextResponse.json({ error: 'Enter a valid email address.' }, { status: 400 })
     }
 
     const propertyId = typeof body.propertyId === 'string' && body.propertyId.trim() ? body.propertyId.trim() : null
@@ -48,8 +70,6 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    const emailInput =
-      typeof body.email === 'string' ? body.email.trim().toLowerCase().slice(0, 180) || null : null
     const inquiry = await prisma.inquiry.create({
       data: {
         name,
@@ -62,9 +82,17 @@ export async function POST(request: NextRequest) {
         referralCode,
         referredByUserId,
       },
+      select: {
+        id: true,
+        name: true,
+        subject: true,
+        propertyId: true,
+        status: true,
+        createdAt: true,
+      },
     })
 
-    const isOrder = Boolean(inquiry.subject?.startsWith('Order') || inquiry.subject?.startsWith('Booking'))
+    const isOrder = Boolean(propertyId && (inquiry.subject?.startsWith('Order') || inquiry.subject?.startsWith('Booking')))
     const cat = isOrder ? NotificationCategory.ORDER : NotificationCategory.INQUIRY
     await Promise.all([
       currentUser?.id
@@ -93,6 +121,8 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ inquiry }, { status: 201 })
   } catch (error) {
+    const mapped = prismaErrorResponse(error, 'Could not submit inquiry')
+    if (mapped) return mapped
     console.error('Create inquiry error:', error)
     return NextResponse.json({ error: 'Could not submit inquiry' }, { status: 500 })
   }

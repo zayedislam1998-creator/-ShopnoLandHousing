@@ -45,22 +45,22 @@ export default function Footer2() {
                                 <div className="space24" />
                                 <ul className="social">
                                     <li>
-                                        <Link href={settings.socialLinks.facebook || "#"} target="_blank">
+                                        <Link href={settings.socialLinks.facebook || "#"} target="_blank" rel="noopener noreferrer">
                                             <i className="fa-brands fa-facebook-f" />
                                         </Link>
                                     </li>
                                     <li>
-                                        <Link href={settings.socialLinks.linkedin || "#"} target="_blank">
+                                        <Link href={settings.socialLinks.linkedin || "#"} target="_blank" rel="noopener noreferrer">
                                             <i className="fa-brands fa-linkedin-in" />
                                         </Link>
                                     </li>
                                     <li>
-                                        <Link href={settings.socialLinks.instagram || "#"} target="_blank">
+                                        <Link href={settings.socialLinks.instagram || "#"} target="_blank" rel="noopener noreferrer">
                                             <i className="fa-brands fa-instagram" />
                                         </Link>
                                     </li>
                                     <li>
-                                        <Link href={settings.socialLinks.youtube || "#"} target="_blank">
+                                        <Link href={settings.socialLinks.youtube || "#"} target="_blank" rel="noopener noreferrer">
                                             <i className="fa-brands fa-youtube" />
                                         </Link>
                                     </li>

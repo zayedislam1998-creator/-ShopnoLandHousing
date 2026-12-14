@@ -94,7 +94,7 @@ export default function Hero4({ content, extraData }: { content?: GadgetContent;
                   alt={content?.heading ? `${content.heading} - Slide ${idx + 1}` : `Shopno Land Housing Banner ${idx + 1}`}
                   className="hero4-hd-slide-img"
                   style={slideImgStyle}
-                  loading="eager"
+                  loading={idx === 0 ? 'eager' : 'lazy'}
                   decoding="async"
                   fetchPriority={idx === 0 ? 'high' : 'auto'}
                   onError={(e) => {
@@ -148,6 +148,7 @@ export default function Hero4({ content, extraData }: { content?: GadgetContent;
             </div>
 
             <select
+              data-native-select
               aria-label="Property Status"
               value={status}
               onChange={(e) => setStatus(e.target.value)}
@@ -159,6 +160,7 @@ export default function Hero4({ content, extraData }: { content?: GadgetContent;
             </select>
 
             <select
+              data-native-select
               aria-label="Category"
               value={category}
               onChange={(e) => setCategory(e.target.value)}
@@ -173,6 +175,7 @@ export default function Hero4({ content, extraData }: { content?: GadgetContent;
             </select>
 
             <select
+              data-native-select
               aria-label="Property Type"
               value={propertyType}
               onChange={(e) => setPropertyType(e.target.value)}

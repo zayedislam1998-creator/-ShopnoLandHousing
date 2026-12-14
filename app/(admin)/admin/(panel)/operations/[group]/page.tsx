@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto'
 import { notFound, redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 import { Prisma } from '@prisma/client'
+import { CACHE_TAGS, invalidateTags } from '@/lib/cache-tags'
 import { getOperationsAccess } from '@/lib/operations/access'
 import { groups, forms, isGroup } from '@/lib/operations/catalog'
 import { getOptions, getRows } from '@/lib/operations/read'
@@ -49,7 +50,14 @@ export default async function Operations({params,searchParams}:Params) {
       else if (error instanceof Prisma.PrismaClientKnownRequestError && ['P2002','P2003','P2025','P2034'].includes(error.code)) message='Record changed, missing or already used. Refresh and review the selection.'
       else {console.error('Operations update failed',error);message='Could not save this operation.'}
     }
-    if (!message) {revalidatePath('/admin/operations/[group]','page'); if(action==='assignAmenity') revalidatePath('/properties','layout')}
+    if (!message) {
+      revalidatePath('/admin/operations/[group]', 'page')
+      if (action === 'assignAmenity' || action === 'assignType') {
+        invalidateTags(CACHE_TAGS.properties)
+        revalidatePath('/')
+        revalidatePath('/properties', 'layout')
+      }
+    }
     redirect(url+(message?'&error='+encodeURIComponent(message):'&saved=1'))
   }
   return <section className="py-3">

@@ -8,7 +8,6 @@ import { toast } from 'react-toastify'
 import { useAdminSettings } from '@admin/context/useAdminSettings'
 import MediaPickerModal, { type MediaItem } from '@admin/components/media/MediaPickerModal'
 import IconifyIcon from '@admin/components/wrappers/IconifyIcon'
-import { notifySiteContentUpdated } from '@/components/common/ContentUpdateListener'
 
 const AMENITY_OPTIONS = [
   'Parking',
@@ -50,6 +49,8 @@ export default function PropertyFormClient() {
   const [badgeLabel, setBadgeLabel] = useState('')
   const [priceMin, setPriceMin] = useState('0')
   const [priceMax, setPriceMax] = useState('')
+  const [priceType, setPriceType] = useState<'fixed' | 'starting_from' | 'contact_for_price'>('fixed')
+  const [existingDynamicSpecs, setExistingDynamicSpecs] = useState<Record<string, unknown>>({})
   const [sizeMin, setSizeMin] = useState('')
   const [sizeMax, setSizeMax] = useState('')
   const [sizeUnit, setSizeUnit] = useState('sqft')
@@ -91,8 +92,8 @@ export default function PropertyFormClient() {
     ;(async () => {
       try {
         const res = await fetch(`/api/admin/properties/${editId}`)
-        const data = await res.json()
-        if (!res.ok) throw new Error(data.error || 'Failed to load property')
+        const data = await res.json().catch(() => null)
+        if (!res.ok || !data?.item) throw new Error(data?.error || 'Failed to load property')
         const p = data.item
         setTitle(p.title ?? '')
         setNameBn(p.nameBn ?? '')
@@ -103,6 +104,14 @@ export default function PropertyFormClient() {
         setBadgeLabel(p.badgeLabel ?? '')
         setPriceMin(String(p.priceMin ?? 0))
         setPriceMax(p.priceMax ? String(p.priceMax) : '')
+        const specs = p.dynamicSpecs && typeof p.dynamicSpecs === 'object' ? (p.dynamicSpecs as Record<string, unknown>) : {}
+        setExistingDynamicSpecs(specs)
+        const rawMode = typeof specs.priceType === 'string' ? specs.priceType : ''
+        if (rawMode === 'starting_from' || rawMode === 'contact_for_price' || rawMode === 'fixed') {
+          setPriceType(rawMode)
+        } else {
+          setPriceType(Number(p.priceMin ?? 0) > 0 ? 'fixed' : 'contact_for_price')
+        }
         setSizeMin(p.sizeMin ? String(p.sizeMin) : '')
         setSizeMax(p.sizeMax ? String(p.sizeMax) : '')
         setSizeUnit(p.sizeUnit ?? 'sqft')
@@ -170,8 +179,9 @@ export default function PropertyFormClient() {
         status,
         type,
         badgeLabel,
-        priceMin: Number(priceMin) || 0,
-        priceMax: priceMax ? Number(priceMax) : null,
+        priceMin: priceType === 'contact_for_price' ? 0 : Math.max(0, Number(priceMin) || 0),
+        priceMax: priceType === 'contact_for_price' ? null : priceMax ? Number(priceMax) : null,
+        dynamicSpecs: { ...existingDynamicSpecs, priceType },
         sizeMin: sizeMin ? Number(sizeMin) : null,
         sizeMax: sizeMax ? Number(sizeMax) : null,
         sizeUnit,
@@ -201,10 +211,9 @@ export default function PropertyFormClient() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
       })
-      const data = await res.json()
-      if (!res.ok) throw new Error(data.error || 'Failed to save property')
+      const data = await res.json().catch(() => null)
+      if (!res.ok) throw new Error(data?.error || 'Failed to save property')
 
-      notifySiteContentUpdated()
       toast.success(editId ? 'Property updated!' : 'Property created!')
       router.push('/admin/property/list')
     } catch (err) {
@@ -313,6 +322,8 @@ export default function PropertyFormClient() {
                         <option value="VILLA">Villa</option>
                         <option value="LAND">Land / Plot</option>
                         <option value="COMMERCIAL">Commercial</option>
+                        <option value="PHYSICAL">Physical Product</option>
+                        <option value="DIGITAL">Digital Product</option>
                       </Form.Select>
                     </Form.Group>
                   </Col>
@@ -333,6 +344,19 @@ export default function PropertyFormClient() {
 
                   <Col md={3}>
                     <Form.Group>
+                      <Form.Label>Price Display Mode</Form.Label>
+                      <Form.Select
+                        value={priceType}
+                        onChange={(e) => setPriceType(e.target.value as 'fixed' | 'starting_from' | 'contact_for_price')}
+                      >
+                        <option value="fixed">Fixed / Range Price</option>
+                        <option value="starting_from">Starting From</option>
+                        <option value="contact_for_price">Contact for Price</option>
+                      </Form.Select>
+                    </Form.Group>
+                  </Col>
+                  <Col md={3}>
+                    <Form.Group>
                       <Form.Label>
                         Price ({currencyCode}) *{' '}
                         <Link href="/admin/settings" className="fs-11 text-muted fw-normal">
@@ -341,7 +365,18 @@ export default function PropertyFormClient() {
                       </Form.Label>
                       <InputGroup>
                         <InputGroup.Text>{currencySign}</InputGroup.Text>
-                        <Form.Control type="number" required value={priceMin} onChange={(e) => setPriceMin(e.target.value)} />
+                        <Form.Control
+                          type="number"
+                          required={priceType !== 'contact_for_price'}
+                          disabled={priceType === 'contact_for_price'}
+                          value={priceType === 'contact_for_price' ? '0' : priceMin}
+                          onChange={(e) => {
+                            setPriceMin(e.target.value)
+                            if (Number(e.target.value) > 0 && priceType === 'contact_for_price') {
+                              setPriceType('fixed')
+                            }
+                          }}
+                        />
                       </InputGroup>
                     </Form.Group>
                   </Col>
@@ -350,7 +385,12 @@ export default function PropertyFormClient() {
                       <Form.Label>Max Price ({currencyCode})</Form.Label>
                       <InputGroup>
                         <InputGroup.Text>{currencySign}</InputGroup.Text>
-                        <Form.Control type="number" value={priceMax} onChange={(e) => setPriceMax(e.target.value)} />
+                        <Form.Control
+                          type="number"
+                          disabled={priceType === 'contact_for_price'}
+                          value={priceType === 'contact_for_price' ? '' : priceMax}
+                          onChange={(e) => setPriceMax(e.target.value)}
+                        />
                       </InputGroup>
                     </Form.Group>
                   </Col>

@@ -1,3 +1,5 @@
+import { sanitizeSafeHref } from './safe-url'
+
 export type MenuItem = {
   id: string
   label: string
@@ -111,7 +113,7 @@ function sanitizeMenuItem(item: unknown, fallbackPrefix: string, index: number):
   if (!item || typeof item !== 'object') return null
   const record = item as Record<string, unknown>
   const label = typeof record.label === 'string' ? record.label.trim() : ''
-  const href = typeof record.href === 'string' ? record.href.trim() : '#'
+  const href = sanitizeSafeHref(record.href, '#')
   if (!label) return null
 
   const rawChildren = Array.isArray(record.children) ? record.children : []
@@ -120,7 +122,7 @@ function sanitizeMenuItem(item: unknown, fallbackPrefix: string, index: number):
       if (!child || typeof child !== 'object') return null
       const c = child as Record<string, unknown>
       const cLabel = typeof c.label === 'string' ? c.label.trim() : ''
-      const cHref = typeof c.href === 'string' ? c.href.trim() : '#'
+      const cHref = sanitizeSafeHref(c.href, '#')
       if (!cLabel) return null
       return {
         id: typeof c.id === 'string' && c.id ? c.id : `${fallbackPrefix}-${index}-c${cIdx}`,
@@ -176,10 +178,7 @@ export function normalizeNavigationConfig(raw: unknown): NavigationConfig {
       typeof obj.headerCtaLabel === 'string' && obj.headerCtaLabel.trim()
         ? obj.headerCtaLabel.trim()
         : DEFAULT_NAVIGATION_CONFIG.headerCtaLabel,
-    headerCtaHref:
-      typeof obj.headerCtaHref === 'string' && obj.headerCtaHref.trim()
-        ? obj.headerCtaHref.trim()
-        : DEFAULT_NAVIGATION_CONFIG.headerCtaHref,
+    headerCtaHref: sanitizeSafeHref(obj.headerCtaHref, DEFAULT_NAVIGATION_CONFIG.headerCtaHref),
     footerColumns: footerColumns.length > 0 ? footerColumns : DEFAULT_NAVIGATION_CONFIG.footerColumns,
   }
 }
