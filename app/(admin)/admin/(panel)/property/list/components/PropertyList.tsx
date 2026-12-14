@@ -1,9 +1,10 @@
 'use client'
 
+import InlinePropertyEditor from '../../components/InlinePropertyEditor'
 import { formatProductPrice, getProductCardHighlights } from '@/lib/product-display'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useState, useTransition } from 'react'
+import { Fragment, useState, useTransition } from 'react'
 import { Badge, Button, Card, CardBody, CardHeader, Col, Form, InputGroup, Row, Spinner } from 'react-bootstrap'
 import { toast } from 'react-toastify'
 import { useAdminSettings } from '@admin/context/useAdminSettings'
@@ -26,6 +27,9 @@ export default function PropertyListClient({ items, stats, query, statusFilter, 
   const [q,setQ]=useState(query)
   const [pendingNavigation, startTransition] = useTransition()
   const [saving, setSaving] = useState<string | null>(null)
+  const [editingId, setEditingId] = useState<string | null>(null)
+  const [overrides, setOverrides] = useState<Record<string, PropertyDTO>>({})
+  const displayItems = items.map((item) => overrides[item.id] ?? item)
   const navigate=(q:string,status:string,pending:boolean,page=1)=>{
     const params=new URLSearchParams()
     if(q.trim())params.set('q',q.trim())
@@ -44,9 +48,12 @@ export default function PropertyListClient({ items, stats, query, statusFilter, 
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ [field]: nextVal }),
       })
-      if (!res.ok) throw new Error('Update failed')
-      startTransition(() => router.refresh())
-      toast.success('Property updated')
+      const data = await res.json().catch(() => null)
+      if (!res.ok) throw new Error(data?.error || 'Update failed')
+      setOverrides((prev) => ({
+        ...prev,
+        [item.id]: (data?.item as PropertyDTO) ?? { ...item, [field]: nextVal },
+      }))
     } catch {
       toast.error('Failed to update property')
     } finally {
@@ -170,15 +177,16 @@ export default function PropertyListClient({ items, stats, query, statusFilter, 
               </tr>
             </thead>
             <tbody>
-              {items.length === 0 ? (
+              {displayItems.length === 0 ? (
                 <tr>
                   <td colSpan={8} className="text-center text-muted py-5">
                     No properties found.
                   </td>
                 </tr>
               ) : (
-                items.map((item) => (
-                  <tr key={item.id}>
+                displayItems.map((item) => (
+                  <Fragment key={item.id}>
+                  <tr>
                     <td>
                       <div className="d-flex align-items-center gap-2">
                         <img
@@ -246,13 +254,14 @@ export default function PropertyListClient({ items, stats, query, statusFilter, 
                         >
                           <IconifyIcon icon="ri:eye-line" />
                         </a>
-                        <Link
-                          href={`/admin/property/add?edit=${item.id}`}
-                          className="btn btn-sm btn-soft-primary"
-                          title="Edit"
+                        <Button
+                          size="sm"
+                          variant={editingId === item.id ? 'primary' : 'soft-primary'}
+                          onClick={() => setEditingId((prev) => (prev === item.id ? null : item.id))}
+                          title="Edit inline"
                         >
                           <IconifyIcon icon="ri:edit-line" />
-                        </Link>
+                        </Button>
                         <Button
                           size="sm"
                           variant="soft-danger"
@@ -265,6 +274,18 @@ export default function PropertyListClient({ items, stats, query, statusFilter, 
                       </div>
                     </td>
                   </tr>
+                  {editingId === item.id && (
+                    <tr>
+                      <td colSpan={8} className="p-2 bg-light">
+                        <InlinePropertyEditor
+                          item={item}
+                          onSaved={(updated) => setOverrides((prev) => ({ ...prev, [item.id]: updated }))}
+                          onClose={() => setEditingId(null)}
+                        />
+                      </td>
+                    </tr>
+                  )}
+                  </Fragment>
                 ))
               )}
             </tbody>

@@ -91,10 +91,6 @@ export async function saveUploadedImages(request: Request, library: Library) {
     const mimeType = await inspectImage(buffer, staff)
     const ext = ALL_IMAGE_MIME_TO_EXT[mimeType]
     const suffix = path.extname(file.name)
-    if ((file.type && file.type.replace(/^image\/jpg$/, 'image/jpeg') !== mimeType) ||
-        (suffix && suffix.toLowerCase().replace(/^\.jpeg$/, '.jpg') !== ext)) {
-      throw new MediaError('File extension or type does not match the image.')
-    }
     const title = path.basename(file.name, suffix).trim().slice(0, 120) || 'Image'
     const base = title.toLowerCase().replace(/[^a-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '') || 'image'
     inserts.push(newMedia({ ...library, folder, title, altText: title, mimeType, fileName: base + ext }, buffer))

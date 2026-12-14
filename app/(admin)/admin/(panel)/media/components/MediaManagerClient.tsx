@@ -27,6 +27,7 @@ export default function MediaManagerClient({ personal = false }: { personal?: bo
   const [loading, setLoading] = useState(true)
   const [syncing, setSyncing] = useState(false)
   const [uploading, setUploading] = useState(false)
+  const [uploadProgress, setUploadProgress] = useState('')
   const [editingItem, setEditingItem] = useState<MediaItem | null>(null)
   const [editTitle, setEditTitle] = useState('')
   const [editAlt, setEditAlt] = useState('')
@@ -34,6 +35,7 @@ export default function MediaManagerClient({ personal = false }: { personal?: bo
   const [savingEdit, setSavingEdit] = useState(false)
   const [dimsMap, setDimsMap] = useState<Record<string, { w: number; h: number }>>({})
   const [photoEditorItem, setPhotoEditorItem] = useState<MediaItem | null>(null)
+  const [previewIndex, setPreviewIndex] = useState<number | null>(null)
 
   const fetchMedia = useCallback(async (folder: string, query: string, pageNum: number, sync = false) => {
     if (sync) setSyncing(true)
@@ -77,28 +79,49 @@ export default function MediaManagerClient({ personal = false }: { personal?: bo
 
   const handleUploadFiles = async (files: FileList | null) => {
     if (!files || files.length === 0) return
+    const fileArr = Array.from(files)
+    const targetFolder = uploadFolder.trim() || 'uploads'
     setUploading(true)
+    setUploadProgress(`0 / ${fileArr.length}`)
+    const uploaded: MediaItem[] = []
+    const failures: string[] = []
     try {
-      const formData = new FormData()
-      formData.set('folder', uploadFolder.trim() || 'uploads')
-      Array.from(files).forEach((file) => formData.append('files', file))
+      for (let i = 0; i < fileArr.length; i += 1) {
+        const file = fileArr[i]
+        setUploadProgress(`${i + 1} / ${fileArr.length}`)
+        try {
+          const formData = new FormData()
+          formData.set('folder', targetFolder)
+          formData.append('files', file)
+          const res = await fetch(endpoint, { method: 'POST', body: formData })
+          const data = await res.json().catch(() => null)
+          if (!res.ok) {
+            failures.push(`${file.name}: ${data?.error || `HTTP ${res.status}`}`)
+            continue
+          }
+          if (Array.isArray(data?.items)) {
+            uploaded.push(...(data.items as MediaItem[]))
+          }
+        } catch (err) {
+          failures.push(`${file.name}: ${err instanceof Error ? err.message : 'Upload failed'}`)
+        }
+      }
 
-      const res = await fetch(endpoint, {
-        method: 'POST',
-        body: formData,
-      })
-      const data = await res.json()
-      if (!res.ok) throw new Error(data.error || 'Upload failed')
-
-      toast.success(`Uploaded ${data.items?.length ?? 1} file(s)`)
-      setBatch((data.items ?? []).filter(canOptimize))
-      setSearch('')
-      setActiveFolder(data.items[0].folder)
-      await fetchMedia(data.items[0].folder, '', 1)
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Upload failed')
+      if (uploaded.length > 0) {
+        toast.success(`Uploaded ${uploaded.length} of ${fileArr.length} file(s)`)
+        const optimizable = uploaded.filter(canOptimize)
+        if (optimizable.length > 0) setBatch(optimizable)
+        setSearch('')
+        const nextFolder = uploaded[0]?.folder || targetFolder
+        setActiveFolder(nextFolder)
+        await fetchMedia(nextFolder, '', 1)
+      }
+      if (failures.length > 0) {
+        toast.error(failures.slice(0, 2).join(' | '))
+      }
     } finally {
       setUploading(false)
+      setUploadProgress('')
     }
   }
 
@@ -267,7 +290,7 @@ export default function MediaManagerClient({ personal = false }: { personal?: bo
               <Col md={3} className="text-md-end">
                 <label className="btn btn-sm btn-success w-100 mb-0 d-inline-flex align-items-center justify-content-center gap-1 cursor-pointer">
                   {uploading ? <Spinner size="sm" animation="border" /> : <IconifyIcon icon="ri:upload-cloud-2-line" />}
-                  <span>{uploading ? 'Uploading...' : 'Upload Images'}</span>
+                  <span>{uploading ? `Uploading ${uploadProgress}...` : 'Upload Images'}</span>
                   <input
                     type="file"
                     multiple
@@ -313,13 +336,20 @@ export default function MediaManagerClient({ personal = false }: { personal?: bo
               <div className="text-center text-muted py-5">No media files found.</div>
             ) : (
               <Row className="g-2">
-                {items.map((item) => (
+                {items.map((item, idx) => (
                   <Col key={item.id} xs={6} sm={4} md={3} xl={2}>
                     <div className="border rounded p-1 h-100 d-flex flex-column justify-content-between bg-light-subtle">
                       <div>
                         <div
-                          className="rounded overflow-hidden bg-light d-flex align-items-center justify-content-center mb-1 position-relative"
-                          style={{ height: 82 }}
+                          role="button"
+                          tabIndex={0}
+                          onClick={() => setPreviewIndex(idx)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') setPreviewIndex(idx)
+                          }}
+                          title="Click to view full image"
+                          className="rounded overflow-hidden bg-light d-flex align-items-center justify-content-center mb-1 position-relative cursor-pointer"
+                          style={{ height: 82, cursor: 'pointer' }}
                         >
                           <img
                             src={item.revision ? item.url + '?v=' + item.revision : item.url}
@@ -372,6 +402,15 @@ export default function MediaManagerClient({ personal = false }: { personal?: bo
                         {canOptimize(item) && <input type="checkbox" aria-label={'Optimize ' + (item.title || item.fileName)}
                           checked={selected.includes(item.id)}
                           onChange={e => setSelected(e.target.checked ? [...selected, item.id] : selected.filter(id => id !== item.id))} />}
+                        <Button
+                          size="sm"
+                          variant="light"
+                          className="py-0 px-1"
+                          onClick={() => setPreviewIndex(idx)}
+                          title="View Full Image"
+                        >
+                          <IconifyIcon icon="ri:eye-line" width={13} height={13} />
+                        </Button>
                         <Button
                           size="sm"
                           variant="light"
@@ -485,6 +524,96 @@ export default function MediaManagerClient({ personal = false }: { personal?: bo
           </Modal.Footer>
         </Form>
       </Modal>
+
+      {previewIndex !== null && items[previewIndex] && (() => {
+        const current = items[previewIndex]
+        const dims = dimsMap[current.id]
+        const previewSrc = current.revision ? `${current.url}?v=${current.revision}` : current.url
+        return (
+          <Modal show centered size="xl" onHide={() => setPreviewIndex(null)}>
+            <Modal.Header closeButton className="py-2">
+              <Modal.Title className="fs-15 text-truncate">
+                {current.title || current.fileName}
+              </Modal.Title>
+            </Modal.Header>
+            <Modal.Body className="bg-dark-subtle p-2 text-center position-relative">
+              <img
+                src={previewSrc}
+                alt={current.altText || current.fileName}
+                className="img-fluid rounded"
+                style={{ maxHeight: '72vh', objectFit: 'contain' }}
+              />
+              {items.length > 1 && (
+                <div className="d-flex justify-content-between align-items-center mt-2 px-2">
+                  <Button
+                    size="sm"
+                    variant="light"
+                    disabled={previewIndex <= 0}
+                    onClick={() => setPreviewIndex((prev) => (prev !== null && prev > 0 ? prev - 1 : prev))}
+                  >
+                    <IconifyIcon icon="ri:arrow-left-s-line" className="me-1" />
+                    Prev
+                  </Button>
+                  <span className="fs-12 text-muted">
+                    {previewIndex + 1} / {items.length}
+                  </span>
+                  <Button
+                    size="sm"
+                    variant="light"
+                    disabled={previewIndex >= items.length - 1}
+                    onClick={() => setPreviewIndex((prev) => (prev !== null && prev < items.length - 1 ? prev + 1 : prev))}
+                  >
+                    Next
+                    <IconifyIcon icon="ri:arrow-right-s-line" className="ms-1" />
+                  </Button>
+                </div>
+              )}
+            </Modal.Body>
+            <Modal.Footer className="py-2 justify-content-between flex-wrap gap-2">
+              <div className="fs-12 text-muted">
+                <span>Folder: <strong>{current.folder}</strong></span>
+                <span className="mx-2">•</span>
+                <span>Size: <strong>{formatBytes(current.sizeBytes)}</strong></span>
+                {dims && (
+                  <>
+                    <span className="mx-2">•</span>
+                    <span>Resolution: <strong>{dims.w} × {dims.h}px</strong></span>
+                  </>
+                )}
+              </div>
+              <div className="d-flex gap-2">
+                <Button size="sm" variant="light" onClick={() => handleCopyUrl(current.url)}>
+                  <IconifyIcon icon="ri:file-copy-line" className="me-1" />
+                  Copy URL
+                </Button>
+                {!personal && (
+                  <Button
+                    size="sm"
+                    variant="outline-primary"
+                    onClick={() => {
+                      setPreviewIndex(null)
+                      setPhotoEditorItem(current)
+                    }}
+                  >
+                    <IconifyIcon icon="ri:crop-line" className="me-1" />
+                    Photo Studio
+                  </Button>
+                )}
+                <Button
+                  size="sm"
+                  variant="primary"
+                  onClick={() => {
+                    setPreviewIndex(null)
+                    openEditModal(current)
+                  }}
+                >
+                  Edit Info
+                </Button>
+              </div>
+            </Modal.Footer>
+          </Modal>
+        )
+      })()}
 
       {batch.length > 0 && <OptimizeImages items={batch} endpoint={endpoint}
         onClose={() => setBatch([])} onSaved={() => fetchMedia(activeFolder, search, page)} />}

@@ -16,8 +16,8 @@ async function processImage(endpoint: string, id: string, action: string, stats?
     method: 'POST', headers: { 'Content-Type': 'application/json' }, signal,
     body: JSON.stringify({ id, action, revision: stats?.revision, preview: stats?.preview }),
   })
-  const result = await response.json()
-  if (!response.ok) throw new Error(result.error || 'Processing failed')
+  const result = await response.json().catch(() => ({}))
+  if (!response.ok) throw new Error(result.error || `Processing failed (${response.status})`)
   return result as Analysis
 }
 
@@ -27,10 +27,15 @@ export default function OptimizeImages({ items, endpoint, onClose, onSaved }: {
   const [rows, setRows] = useState<Row[]>([])
   const [replace, setReplace] = useState(true)
   const [saving, setSaving] = useState(false)
+  const [savingIndex, setSavingIndex] = useState(0)
   const [done, setDone] = useState(false)
 
   useEffect(() => {
     const controller = new AbortController()
+    setRows([])
+    setDone(false)
+    setSaving(false)
+    setSavingIndex(0)
     async function analyze() {
       for (const item of items) {
         if (controller.signal.aborted) break
@@ -53,12 +58,16 @@ export default function OptimizeImages({ items, endpoint, onClose, onSaved }: {
 
   async function apply() {
     setSaving(true)
+    setSavingIndex(0)
+    let index = 0
     for (const row of ready) {
+      index += 1
+      setSavingIndex(index)
       try {
         await processImage(endpoint, row.item.id, replace ? 'replace' : 'copy', row.stats)
-        setRows(prev => prev.map(r => r === row ? { ...r, saved: true } : r))
+        setRows(prev => prev.map(r => r.item.id === row.item.id ? { ...r, saved: true } : r))
       } catch (err) {
-        setRows(prev => prev.map(r => r === row ? { ...r, error: err instanceof Error ? err.message : 'Save failed' } : r))
+        setRows(prev => prev.map(r => r.item.id === row.item.id ? { ...r, error: err instanceof Error ? err.message : 'Save failed' } : r))
       }
     }
     setSaving(false)
@@ -96,7 +105,7 @@ export default function OptimizeImages({ items, endpoint, onClose, onSaved }: {
     <Modal.Footer>
       <Button variant="light" disabled={saving} onClick={onClose}>{done || (!pending && !ready.length) ? 'Close' : 'Cancel'}</Button>
       {!done && <Button variant="primary" onClick={apply} disabled={pending || saving || !ready.length}>
-        {saving ? 'Saving…' : (replace ? 'Optimize & replace' : 'Save duplicate copies') + ' (' + ready.length + ')'}
+        {saving ? `Saving ${savingIndex} of ${ready.length}…` : (replace ? 'Optimize & replace' : 'Save duplicate copies') + ' (' + ready.length + ')'}
       </Button>}
     </Modal.Footer>
   </Modal>

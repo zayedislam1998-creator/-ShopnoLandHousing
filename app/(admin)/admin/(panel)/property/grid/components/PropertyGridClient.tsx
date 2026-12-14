@@ -1,8 +1,9 @@
 'use client'
 
+import InlinePropertyEditor from '../../components/InlinePropertyEditor'
 import { formatProductPrice } from '@/lib/product-display'
-import Link from 'next/link'
 import { useRouter } from 'next/navigation'
+import { Fragment, useState } from 'react'
 import { Badge, Button, Card, CardBody, Col, Row } from 'react-bootstrap'
 import { toast } from 'react-toastify'
 import AdminPagination from '@admin/components/AdminPagination'
@@ -23,6 +24,9 @@ export default function PropertyGridClient({
 }) {
   const router = useRouter()
   const { currencySign } = useAdminSettings()
+  const [editingId, setEditingId] = useState<string | null>(null)
+  const [overrides, setOverrides] = useState<Record<string, PropertyDTO>>({})
+  const displayItems = items.map((item) => overrides[item.id] ?? item)
   const navigate = (nextPage: number) => {
     router.push(nextPage > 1 ? `/admin/property/grid?page=${nextPage}` : '/admin/property/grid')
   }
@@ -30,12 +34,13 @@ export default function PropertyGridClient({
   return (
     <>
       <Row className="g-3">
-        {items.length === 0 ? (
+        {displayItems.length === 0 ? (
           <Col xs={12}>
             <Card className="text-center text-muted py-5">No properties found.</Card>
           </Col>
-        ) : items.map((item) => (
-          <Col key={item.id} sm={6} lg={4} xl={3}>
+        ) : displayItems.map((item) => (
+          <Fragment key={item.id}>
+          <Col sm={6} lg={4} xl={3}>
             <Card className="h-100 mb-0">
               <div className="position-relative">
                 <img
@@ -72,9 +77,13 @@ export default function PropertyGridClient({
                     {item.bedrooms} Bed • {item.bathrooms} Bath
                   </span>
                   <div className="d-flex gap-1">
-                    <Link href={`/admin/property/add?edit=${item.id}`} className="btn btn-sm btn-soft-primary">
+                    <Button
+                      size="sm"
+                      variant={editingId === item.id ? 'primary' : 'soft-primary'}
+                      onClick={() => setEditingId((prev) => (prev === item.id ? null : item.id))}
+                    >
                       <IconifyIcon icon="ri:edit-line" />
-                    </Link>
+                    </Button>
                     <Button
                       size="sm"
                       variant="soft-danger"
@@ -98,6 +107,16 @@ export default function PropertyGridClient({
               </CardBody>
             </Card>
           </Col>
+          {editingId === item.id && (
+            <Col xs={12}>
+              <InlinePropertyEditor
+                item={item}
+                onSaved={(updated) => setOverrides((prev) => ({ ...prev, [item.id]: updated }))}
+                onClose={() => setEditingId(null)}
+              />
+            </Col>
+          )}
+          </Fragment>
         ))}
       </Row>
       <AdminPagination page={page} totalItems={total} pageSize={PAGE_SIZE} onPageChange={navigate} />

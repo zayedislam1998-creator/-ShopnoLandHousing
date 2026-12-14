@@ -67,8 +67,10 @@ export default function MediaPickerModal({
   const [totalPages, setTotalPages] = useState(1)
   const [loading, setLoading] = useState(false)
   const [uploading, setUploading] = useState(false)
+  const [uploadProgress, setUploadProgress] = useState('')
   const [picked, setPicked] = useState<Map<string, MediaItem>>(new Map())
   const [dimsMap, setDimsMap] = useState<Record<string, { w: number; h: number }>>({})
+  const [previewItem, setPreviewItem] = useState<MediaItem | null>(null)
 
   const loadMedia = useCallback(async (folder: string, query: string, pageNum: number) => {
     setLoading(true)
@@ -115,27 +117,46 @@ export default function MediaPickerModal({
     const fileList = e.target.files
     if (!fileList || fileList.length === 0) return
 
+    const files = Array.from(fileList)
+    const targetFolder = activeFolder === 'all' ? 'uploads' : activeFolder
     setUploading(true)
+    setUploadProgress(`0 / ${files.length}`)
+    const uploaded: MediaItem[] = []
+    const failures: string[] = []
     try {
-      const formData = new FormData()
-      const targetFolder = activeFolder === 'all' ? 'uploads' : activeFolder
-      formData.set('folder', targetFolder)
-      Array.from(fileList).forEach((file) => formData.append('files', file))
+      for (let i = 0; i < files.length; i += 1) {
+        const file = files[i]
+        setUploadProgress(`${i + 1} / ${files.length}`)
+        try {
+          const formData = new FormData()
+          formData.set('folder', targetFolder)
+          formData.append('files', file)
+          const res = await fetch(endpoint, { method: 'POST', body: formData })
+          const data = await res.json().catch(() => null)
+          if (!res.ok) {
+            failures.push(`${file.name}: ${data?.error || `HTTP ${res.status}`}`)
+            continue
+          }
+          if (Array.isArray(data?.items)) {
+            uploaded.push(...(data.items as MediaItem[]))
+          }
+        } catch (err) {
+          failures.push(`${file.name}: ${err instanceof Error ? err.message : 'Upload failed'}`)
+        }
+      }
 
-      const res = await fetch(endpoint, {
-        method: 'POST',
-        body: formData,
-      })
-      const data = await res.json()
-      if (!res.ok) throw new Error(data.error || 'Upload failed')
-
-      toast.success(`Uploaded ${data.items?.length ?? 1} file(s)`)
-      setBatch((data.items ?? []).filter(canOptimize))
-      await loadMedia(activeFolder, search, 1)
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Upload failed')
+      if (uploaded.length > 0) {
+        toast.success(`Uploaded ${uploaded.length} of ${files.length} file(s)`)
+        const optimizable = uploaded.filter(canOptimize)
+        if (optimizable.length > 0) setBatch(optimizable)
+        await loadMedia(activeFolder, search, 1)
+      }
+      if (failures.length > 0) {
+        toast.error(failures.slice(0, 2).join(' | '))
+      }
     } finally {
       setUploading(false)
+      setUploadProgress('')
       e.target.value = ''
     }
   }
@@ -192,7 +213,7 @@ export default function MediaPickerModal({
 
           <label className="btn btn-sm btn-success mb-0 d-inline-flex align-items-center gap-1 cursor-pointer">
             {uploading ? <Spinner size="sm" animation="border" /> : <IconifyIcon icon="ri:upload-cloud-2-line" />}
-            <span>{uploading ? 'Uploading...' : 'Upload New'}</span>
+            <span>{uploading ? `Uploading ${uploadProgress}...` : 'Upload New'}</span>
             <input type="file" multiple accept={personal ? "image/png,image/jpeg,image/webp,image/gif" : "image/png,image/jpeg,image/webp,image/gif,image/svg+xml"} hidden onChange={handleQuickUpload} disabled={uploading} />
           </label>
         </div>
@@ -266,6 +287,18 @@ export default function MediaPickerModal({
                           }
                         }}
                       />
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          setPreviewItem(item)
+                        }}
+                        title="Preview Full Image"
+                        className="btn btn-light btn-sm position-absolute top-0 start-0 m-1 p-0 d-flex align-items-center justify-content-center"
+                        style={{ width: 22, height: 22, opacity: 0.9 }}
+                      >
+                        <IconifyIcon icon="ri:eye-line" width={12} height={12} />
+                      </button>
                       {item.usedIn.length > 0 && (
                         <Badge
                           bg="info"
@@ -318,6 +351,47 @@ export default function MediaPickerModal({
           {multiple && (
             <Button size="sm" variant="primary" disabled={picked.size === 0} onClick={handleConfirmMultiple}>
               Insert Selected ({picked.size})
+            </Button>
+          )}
+        </div>
+      </Modal.Footer>
+    </Modal>
+
+    <Modal show={!!previewItem} onHide={() => setPreviewItem(null)} centered size="lg">
+      <Modal.Header closeButton className="py-2">
+        <Modal.Title className="fs-15 text-truncate">
+          {previewItem?.title || previewItem?.fileName}
+        </Modal.Title>
+      </Modal.Header>
+      <Modal.Body className="bg-dark-subtle p-2 text-center">
+        {previewItem && (
+          <img
+            src={previewItem.revision ? `${previewItem.url}?v=${previewItem.revision}` : previewItem.url}
+            alt={previewItem.altText || previewItem.fileName}
+            className="img-fluid rounded"
+            style={{ maxHeight: '70vh', objectFit: 'contain' }}
+          />
+        )}
+      </Modal.Body>
+      <Modal.Footer className="py-2 justify-content-between">
+        <span className="fs-12 text-muted">
+          {previewItem ? `${previewItem.folder} • ${formatBytes(previewItem.sizeBytes)}` : ''}
+        </span>
+        <div className="d-flex gap-2">
+          <Button size="sm" variant="light" onClick={() => setPreviewItem(null)}>
+            Close
+          </Button>
+          {previewItem && (
+            <Button
+              size="sm"
+              variant="primary"
+              onClick={() => {
+                const target = previewItem
+                setPreviewItem(null)
+                togglePick(target)
+              }}
+            >
+              {multiple ? 'Toggle Select' : 'Select Photo'}
             </Button>
           )}
         </div>

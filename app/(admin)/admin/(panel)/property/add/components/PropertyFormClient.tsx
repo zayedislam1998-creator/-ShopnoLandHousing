@@ -37,6 +37,8 @@ export default function PropertyFormClient() {
 
   const [loading, setLoading] = useState(Boolean(editId))
   const [saving, setSaving] = useState(false)
+  const [savedRecently, setSavedRecently] = useState(false)
+  const [saveError, setSaveError] = useState('')
   const [showPicker, setShowPicker] = useState(false)
 
   const [title, setTitle] = useState('')
@@ -170,6 +172,8 @@ export default function PropertyFormClient() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setSaving(true)
+    setSaveError('')
+    setSavedRecently(false)
     try {
       const payload = {
         title,
@@ -214,10 +218,14 @@ export default function PropertyFormClient() {
       const data = await res.json().catch(() => null)
       if (!res.ok) throw new Error(data?.error || 'Failed to save property')
 
-      toast.success(editId ? 'Property updated!' : 'Property created!')
-      router.push('/admin/property/list')
+      if (editId) {
+        setSavedRecently(true)
+        setTimeout(() => setSavedRecently(false), 2500)
+      } else {
+        router.push('/admin/property/list')
+      }
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Save failed')
+      setSaveError(err instanceof Error ? err.message : 'Save failed')
     } finally {
       setSaving(false)
     }
@@ -593,8 +601,9 @@ export default function PropertyFormClient() {
               </CardBody>
             </Card>
 
-            <Button type="submit" variant="primary" size="lg" className="w-100" disabled={saving}>
-              {saving ? 'Saving...' : editId ? 'Update Property' : 'Publish Property'}
+            {saveError && <div className="text-danger fs-12 mb-2">{saveError}</div>}
+            <Button type="submit" variant={savedRecently ? 'success' : 'primary'} size="lg" className="w-100" disabled={saving}>
+              {saving ? 'Saving...' : savedRecently ? '✓ Saved' : editId ? 'Update Property' : 'Publish Property'}
             </Button>
           </Col>
         </Row>
