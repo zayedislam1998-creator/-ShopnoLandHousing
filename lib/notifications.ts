@@ -1,4 +1,5 @@
 import { NotificationCategory, Prisma } from '@prisma/client'
+import { publishLiveEvent } from './live-events'
 import { prisma } from './prisma'
 
 export const NOTIFICATION_CATEGORIES: NotificationCategory[] = [
@@ -24,7 +25,11 @@ export type NotificationInput = {
   createdAt?: Date
 }
 
-export async function notifyUsers(recipientIds: string[], input: NotificationInput) {
+export async function notifyUsers(
+  recipientIds: string[],
+  input: NotificationInput,
+  opts?: { staffOnly?: boolean },
+) {
   const uniqueRecipients = [...new Set(recipientIds.filter(Boolean))]
   if (uniqueRecipients.length === 0) return
 
@@ -43,6 +48,11 @@ export async function notifyUsers(recipientIds: string[], input: NotificationInp
         ...(input.createdAt ? { createdAt: input.createdAt } : {}),
       })),
       skipDuplicates: true,
+    })
+    void publishLiveEvent({
+      type: 'notifications',
+      recipientIds: uniqueRecipients,
+      staffOnly: opts?.staffOnly,
     })
   } catch (err) {
     console.error('Notification write failed:', err)
@@ -64,6 +74,7 @@ export async function notifyAdmins(input: NotificationInput) {
     await notifyUsers(
       admins.map((a) => a.id),
       input,
+      { staffOnly: true },
     )
   } catch (err) {
     console.error('Admin notification dispatch failed:', err)
@@ -420,6 +431,11 @@ export async function updateNotificationReadState(opts: {
       ...(opts.isAdminOverride ? {} : { recipientId: opts.recipientId }),
       isRead: false,
     },
+  })
+  void publishLiveEvent({
+    type: 'notifications',
+    recipientIds: [opts.recipientId],
+    staffOnly: opts.isAdminOverride,
   })
   return { unreadCount }
 }

@@ -5,7 +5,7 @@ This is a navigation guide. The choice of tools, workflow and checks is yours.
 <!-- context:start -->
 Next.js 16.4.6 · React 19.3.1 · NextAuth 4.24.15 · Prisma 6.19.3 · TypeScript 5.9.3 (package-lock.json)
 
-14 site pages · 34 staff and sign-in pages · 49 route handlers · 33 redirect paths
+14 site pages · 34 staff and sign-in pages · 50 route handlers · 33 redirect paths
 
 `postgresql` · 49 models · 7 migrations · Roles `ADMIN`, `AGENT`, `VENDOR`, `CUSTOMER`
 

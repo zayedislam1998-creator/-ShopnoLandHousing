@@ -42,6 +42,7 @@ export default function MemberNotificationsTab({
   const [totalCount, setTotalCount] = useState(0)
   const [unreadCount, setUnreadCount] = useState(0)
   const [loading, setLoading] = useState(true)
+  const [reload, setReload] = useState(0)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -70,7 +71,14 @@ export default function MemberNotificationsTab({
     }
     void load()
     return () => controller.abort()
-  }, [status, category, q, onUnreadCountChange])
+  }, [status, category, q, reload, onUnreadCountChange])
+
+  useEffect(() => {
+    if (typeof EventSource === 'undefined') return
+    const sse = new EventSource('/api/site-events?scope=member')
+    sse.addEventListener('notifications', () => setReload((v) => v + 1))
+    return () => sse.close()
+  }, [])
 
   const toggleRead = async (item: MemberNotifItem) => {
     const nextRead = !item.isRead

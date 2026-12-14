@@ -1,4 +1,3 @@
-import ContentUpdateListener from '@/components/common/ContentUpdateListener'
 import AuthProtectionWrapper from '@admin/components/wrappers/AuthProtectionWrapper'
 import AdminMobileBottomNav from '@admin/components/layout/AdminMobileBottomNav'
 import Footer from '@admin/components/layout/Footer'
@@ -16,7 +15,6 @@ const AdminPanelLayout = async ({ children }: ChildrenType) => {
 
   return (
     <AuthProtectionWrapper ownerId={user.id} session={session}>
-      <ContentUpdateListener />
       <div className="wrapper">
         <Suspense fallback={<div style={{ height: 70 }} />}>
           <TopNavigationBar user={user} />

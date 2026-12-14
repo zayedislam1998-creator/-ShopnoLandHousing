@@ -80,6 +80,12 @@ export default function NotificationsCenterClient({ isAdmin }: { isAdmin: boolea
     return () => controller.abort()
   }, [scope, status, category, q, reload])
 
+  useEffect(() => {
+    const onLiveSync = () => setReload((v) => v + 1)
+    window.addEventListener('shopnoland:admin-notifications-sync', onLiveSync)
+    return () => window.removeEventListener('shopnoland:admin-notifications-sync', onLiveSync)
+  }, [])
+
   const toggleRead = async (item: AdminNotifItem) => {
     const nextRead = !item.isRead
     setItems((prev) => prev.map((x) => (x.id === item.id ? { ...x, isRead: nextRead } : x)))

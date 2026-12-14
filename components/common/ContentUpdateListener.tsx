@@ -45,24 +45,31 @@ export default function ContentUpdateListener() {
   const router = useRouter()
   const pathname = usePathname()
   const lastSeenAt = useRef<number>(0)
+  const knownContentVersion = useRef<number | null>(null)
   const mountedPath = useRef<string | null>(null)
+  const refreshTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   useEffect(() => {
     lastSeenAt.current = Date.now()
-    const triggerRefresh = () => {
-      lastSeenAt.current = Date.now()
-      router.refresh()
+
+    const scheduleRefresh = () => {
+      if (refreshTimer.current) clearTimeout(refreshTimer.current)
+      refreshTimer.current = setTimeout(() => {
+        refreshTimer.current = null
+        lastSeenAt.current = Date.now()
+        router.refresh()
+      }, 150)
     }
 
     const onStorage = (event: StorageEvent) => {
       if (event.key === CONTENT_STORAGE_KEY) {
-        triggerRefresh()
+        scheduleRefresh()
       }
     }
 
     const onPageShow = (event: PageTransitionEvent) => {
       if (event.persisted || readTimestamp(CONTENT_STORAGE_KEY) > lastSeenAt.current) {
-        triggerRefresh()
+        scheduleRefresh()
       }
     }
 
@@ -73,14 +80,45 @@ export default function ContentUpdateListener() {
     if (typeof BroadcastChannel !== 'undefined') {
       channel = new BroadcastChannel(CONTENT_CHANNEL)
       channel.onmessage = () => {
-        triggerRefresh()
+        scheduleRefresh()
       }
     }
 
+    let sse: EventSource | null = null
+    if (typeof EventSource !== 'undefined') {
+      sse = new EventSource('/api/site-events?scope=public')
+      sse.addEventListener('ready', (event) => {
+        try {
+          const data = JSON.parse((event as MessageEvent).data) as { contentVersion?: number }
+          if (typeof data.contentVersion === 'number') {
+            if (knownContentVersion.current !== null && data.contentVersion > knownContentVersion.current) {
+              scheduleRefresh()
+            }
+            knownContentVersion.current = data.contentVersion
+          }
+        } catch {
+          // Ignore malformed ready payload
+        }
+      })
+      sse.addEventListener('content', (event) => {
+        try {
+          const data = JSON.parse((event as MessageEvent).data) as { at?: number }
+          if (typeof data.at === 'number') {
+            knownContentVersion.current = Math.max(knownContentVersion.current ?? 0, data.at)
+          }
+        } catch {
+          // Ignore malformed payload
+        }
+        scheduleRefresh()
+      })
+    }
+
     return () => {
+      if (refreshTimer.current) clearTimeout(refreshTimer.current)
       window.removeEventListener('storage', onStorage)
       window.removeEventListener('pageshow', onPageShow)
       channel?.close()
+      sse?.close()
     }
   }, [router])
 
