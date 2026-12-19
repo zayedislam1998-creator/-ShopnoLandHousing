@@ -10,7 +10,7 @@ export default function About3({ content }: { content?: GadgetContent }) {
 	const about = settings.aboutConfig || {};
 	const eyebrow = content?.eyebrow || about.eyebrow || `About ${settings.siteName}`;
 	const heading = content?.heading || about.heading || DEFAULT_SITE_SETTINGS.aboutConfig.heading || settings.siteName;
-	const centerImg = content?.images?.[0] || about.primaryImage || "/uploads/hero/5c1a5550-df02-46ca-b5b6-912b84384574-shopno-banner-2.jpg";
+	const centerImg = content?.images?.[0] || about.primaryImage || "/uploads/hero/bd869beb-6ecf-4acb-82fc-7ba78f406599-create_promotional_real_estate_b-_54722168.jpg?v=2";
 
 	return (
 		<>

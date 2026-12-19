@@ -8,9 +8,9 @@ import Link from "next/link";
 export default function About2({ content, extraData }: { content?: GadgetContent; extraData?: GadgetExtraData }) {
   const settings = useSiteSettings();
   const about = settings.aboutConfig || {};
-  const primaryImg = content?.images?.[0] || about.primaryImage || "/uploads/hero/fd50f377-f504-4f84-8ec0-e70650cde3a6-shopno-banner-1.jpg";
-  const secondaryImg = content?.images?.[1] || about.secondaryImage || "/uploads/hero/5c1a5550-df02-46ca-b5b6-912b84384574-shopno-banner-2.jpg";
-  const thirdImg = content?.images?.[2] || "/uploads/hero/70f14875-f19f-4453-bcb0-503d2b2192ff-shopno-banner-3.jpg";
+  const primaryImg = content?.images?.[0] || about.primaryImage || "/uploads/hero/31eb9b32-a069-49c0-8c0a-ce9ffa5b6dbb-real_estate_promotional_banner_c-_ab97ffd4.jpg?v=2";
+  const secondaryImg = content?.images?.[1] || about.secondaryImage || "/uploads/hero/bd869beb-6ecf-4acb-82fc-7ba78f406599-create_promotional_real_estate_b-_54722168.jpg?v=2";
+  const thirdImg = content?.images?.[2] || "/uploads/hero/63cc5e9b-8978-44fb-b564-1265e2245e54-website_hero_banner_design_59a692da-jpg_faf80c4f.jpg?v=2";
   const eyebrow = content?.eyebrow || about.eyebrow || `About ${settings.siteName}`;
   const heading = content?.heading || about.heading || DEFAULT_SITE_SETTINGS.aboutConfig.heading || settings.siteName;
   const description =

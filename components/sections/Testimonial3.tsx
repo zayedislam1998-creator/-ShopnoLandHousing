@@ -16,7 +16,7 @@ export default function Testimonial3({
   const eyebrow = content?.eyebrow || "Our Happy Clients";
   const heading = content?.heading || `Why They Trust ${settings.siteName}`;
   const bgImage = content?.backgroundImage || "";
-  const sideImage = content?.images?.[0] || "/uploads/hero/5c1a5550-df02-46ca-b5b6-912b84384574-shopno-banner-2.jpg";
+  const sideImage = content?.images?.[0] || "/uploads/hero/bd869beb-6ecf-4acb-82fc-7ba78f406599-create_promotional_real_estate_b-_54722168.jpg?v=2";
   const items = extraData?.testimonials && extraData.testimonials.length > 0 ? extraData.testimonials : [];
 
   return (

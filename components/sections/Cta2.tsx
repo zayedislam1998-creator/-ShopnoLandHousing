@@ -5,7 +5,7 @@ import Link from "next/link";
 
 export default function Cta2({ content }: { content?: GadgetContent }) {
   const settings = useSiteSettings();
-  const bgImage = content?.backgroundImage || "/uploads/hero/5c1a5550-df02-46ca-b5b6-912b84384574-shopno-banner-2.jpg";
+  const bgImage = content?.backgroundImage || "/uploads/hero/bd869beb-6ecf-4acb-82fc-7ba78f406599-create_promotional_real_estate_b-_54722168.jpg?v=2";
   const heading = content?.heading || `Connect With ${settings.siteName}`;
   const subheading =
     content?.subheading ||

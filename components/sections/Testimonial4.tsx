@@ -85,7 +85,7 @@ export default function Testimonial4({
             <div className="row align-items-center">
             <div className="col-xl-6 col-md-12">
               <div className="map-testimonial">
-                <img className="map" src="/uploads/hero/fd50f377-f504-4f84-8ec0-e70650cde3a6-shopno-banner-1.jpg" alt="Tangail Map" style={{ opacity: 0.14, borderRadius: 16 }} />
+                <img className="map" src="/uploads/hero/31eb9b32-a069-49c0-8c0a-ce9ffa5b6dbb-real_estate_promotional_banner_c-_ab97ffd4.jpg?v=2" alt="Tangail Map" style={{ opacity: 0.14, borderRadius: 16 }} />
                 <Swiper {...mainSwiperOptions} className="swiper swiper-thumb2">
                   <div className="swiper-wrapper list-img">
                     {items.map((item) => (

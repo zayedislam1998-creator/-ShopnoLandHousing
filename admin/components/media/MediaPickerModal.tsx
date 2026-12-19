@@ -30,6 +30,7 @@ export type MediaItem = {
 export type FolderCount = {
   name: string
   count: number
+  bytes?: number
 }
 
 type MediaPickerModalProps = {

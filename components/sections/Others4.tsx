@@ -23,7 +23,7 @@ export default function Others4({ content, extraData }: { content?: GadgetConten
   const categorySlides = (extraData?.categories ?? []).map((cat, idx) => ({
     title: cat.name,
     subtitle: `${cat.productCount} Items`,
-    image: CATEGORY_IMAGES[idx % CATEGORY_IMAGES.length],
+    image: cat.coverImage || CATEGORY_IMAGES[idx % CATEGORY_IMAGES.length],
     href: `/properties?category=${encodeURIComponent(cat.slug)}`,
   }));
   const fallbackSlides = [
@@ -36,6 +36,7 @@ export default function Others4({ content, extraData }: { content?: GadgetConten
         ? categorySlides
         : fallbackSlides;
   const heading = content?.heading || "Explore Our Business Categories";
+  const imageFit = content?.imageFit === "contain" ? "contain" : "cover";
 
   return (
     <section className="others4-slider-modern" aria-label={heading}>
@@ -76,10 +77,10 @@ export default function Others4({ content, extraData }: { content?: GadgetConten
               const count = extractCount(item.subtitle || fallback.subtitle);
               return (
                 <SwiperSlide key={idx}>
-                  <Link href={item.href || "/properties"} className="others4-city-card">
+                  <Link href={item.href || "/properties"} className="others4-city-card" data-fit={imageFit}>
                     <img
                       src={item.image || fallback.image}
-                      alt={item.title || "Location"}
+                      alt={item.title || "Category"}
                       className="others4-city-img"
                     />
                     <span className="others4-city-count" title={item.subtitle || fallback.subtitle}>

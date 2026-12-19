@@ -51,7 +51,7 @@ export default function Blog({
                 <div className="blog-single-boxarea">
                   <div className="img1 image-anime">
                     <img
-                      src={post.coverImageUrl || "/uploads/hero/fd50f377-f504-4f84-8ec0-e70650cde3a6-shopno-banner-1.jpg"}
+                      src={post.coverImageUrl || "/uploads/hero/31eb9b32-a069-49c0-8c0a-ce9ffa5b6dbb-real_estate_promotional_banner_c-_ab97ffd4.jpg?v=2"}
                       alt={post.title}
                     />
                   </div>

@@ -12,11 +12,58 @@ function toSlug(val: string): string {
     .replace(/^-|-$/g, '')
 }
 
-export async function GET() {
+export async function GET(request: NextRequest) {
   try {
     await requireAdminUser()
   } catch {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  }
+
+  const withCover = new URL(request.url).searchParams.get('withCover') === '1'
+  if (withCover) {
+    const coverSelect = {
+      where: { isPublished: true },
+      orderBy: [{ isFeatured: 'desc' as const }, { sortOrder: 'asc' as const }, { id: 'asc' as const }],
+      take: 1,
+      select: {
+        media: {
+          orderBy: [{ isCover: 'desc' as const }, { sortOrder: 'asc' as const }],
+          take: 1,
+          select: { media: { select: { url: true, revision: true } } },
+        },
+      },
+    }
+    const parents = await prisma.propertyCategory.findMany({
+      where: { isActive: true, parentId: null },
+      orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
+      include: {
+        _count: { select: { properties: { where: { isPublished: true } } } },
+        properties: coverSelect,
+        children: {
+          where: { isActive: true },
+          orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
+          include: {
+            _count: { select: { properties: { where: { isPublished: true } } } },
+            properties: coverSelect,
+          },
+        },
+      },
+    })
+    return NextResponse.json({
+      items: parents.map((cat) => {
+        const sample = [...cat.properties, ...cat.children.flatMap((c) => c.properties)]
+          .map((p) => p.media[0]?.media)
+          .find((m) => m?.url)
+        return {
+          id: cat.id,
+          name: cat.name,
+          slug: cat.slug,
+          productCount:
+            cat._count.properties + cat.children.reduce((sum, child) => sum + child._count.properties, 0),
+          coverImage: sample ? (sample.revision ? `${sample.url}?v=${sample.revision}` : sample.url) : '',
+        }
+      }),
+    })
   }
 
   const items = await prisma.propertyCategory.findMany({

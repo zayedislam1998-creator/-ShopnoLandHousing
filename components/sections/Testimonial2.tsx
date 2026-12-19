@@ -67,7 +67,7 @@ export default function Testimonial2({
           <div className="row align-items-center">
             <div className="col-lg-5">
               <div className="img1 image-anime reveal">
-                <img src="/uploads/hero/5c1a5550-df02-46ca-b5b6-912b84384574-shopno-banner-2.jpg" alt="Client Review" />
+                <img src="/uploads/hero/bd869beb-6ecf-4acb-82fc-7ba78f406599-create_promotional_real_estate_b-_54722168.jpg?v=2" alt="Client Review" />
               </div>
             </div>
             <div className="col-lg-7">

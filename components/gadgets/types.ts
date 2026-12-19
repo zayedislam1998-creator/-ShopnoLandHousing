@@ -83,6 +83,7 @@ export type PublicCategoryDTO = {
   nameBn: string | null
   sortOrder: number
   productCount: number
+  coverImage?: string | null
 }
 
 export type GadgetExtraData = {

@@ -4,8 +4,8 @@ import type { GadgetContent } from "@/components/gadgets/types";
 
 export default function Cta3({ content }: { content?: GadgetContent }) {
   const settings = useSiteSettings();
-  const bgImage = content?.backgroundImage || "/uploads/hero/70f14875-f19f-4453-bcb0-503d2b2192ff-shopno-banner-3.jpg";
-  const sideImage = content?.images?.[0] || "/uploads/hero/5c1a5550-df02-46ca-b5b6-912b84384574-shopno-banner-2.jpg";
+  const bgImage = content?.backgroundImage || "/uploads/hero/63cc5e9b-8978-44fb-b564-1265e2245e54-website_hero_banner_design_59a692da-jpg_faf80c4f.jpg?v=2";
+  const sideImage = content?.images?.[0] || "/uploads/hero/bd869beb-6ecf-4acb-82fc-7ba78f406599-create_promotional_real_estate_b-_54722168.jpg?v=2";
   const heading =
     content?.heading || `Stay Connected With ${settings.siteName}`;
   const subheading =

@@ -163,6 +163,29 @@ export default function GadgetBuilderClient() {
     )
   }
 
+  const loadCategoriesIntoGadget = async (gadgetId: string) => {
+    try {
+      const res = await fetch('/api/admin/categories?withCover=1')
+      const data = await res.json().catch(() => null)
+      if (!res.ok || !Array.isArray(data?.items)) {
+        toast.error('Could not load categories')
+        return
+      }
+      const mapped = (data.items as Array<{ name: string; slug: string; productCount: number; coverImage?: string }>).map((cat) => ({
+        title: cat.name,
+        subtitle: `${cat.productCount} Items`,
+        href: `/properties?category=${encodeURIComponent(cat.slug)}`,
+        image: cat.coverImage || '',
+      }))
+      setGadgets((prev) =>
+        prev.map((g) => (g.id === gadgetId ? { ...g, content: { ...g.content, items: mapped } } : g)),
+      )
+      toast.success(`Loaded ${mapped.length} categories with their product images`)
+    } catch {
+      toast.error('Could not load categories')
+    }
+  }
+
   const moveGadget = (index: number, direction: -1 | 1) => {
     const targetIndex = index + direction
     if (targetIndex < 0 || targetIndex >= gadgets.length) return
@@ -911,17 +934,28 @@ export default function GadgetBuilderClient() {
                         {meta.supportsItems && (
                           <Col xs={12}>
                             <div className="border rounded p-2 bg-white">
-                              <div className="d-flex justify-content-between align-items-center mb-2">
+                              <div className="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
                                 <span className="fw-semibold fs-12">
                                   Section Cards / Slides ({gadget.content.items?.length ?? 0})
                                 </span>
-                                <Button
-                                  size="sm"
-                                  variant="outline-primary"
-                                  onClick={() => addItemLocal(gadget.id)}
-                                >
-                                  + Add Card / Slide
-                                </Button>
+                                <div className="d-flex gap-2">
+                                  {(baseGadgetKey(gadget.gadgetKey) === 'others' || baseGadgetKey(gadget.gadgetKey) === 'locations') && (
+                                    <Button
+                                      size="sm"
+                                      variant="outline-success"
+                                      onClick={() => loadCategoriesIntoGadget(gadget.id)}
+                                    >
+                                      Load Categories (1:1 Images)
+                                    </Button>
+                                  )}
+                                  <Button
+                                    size="sm"
+                                    variant="outline-primary"
+                                    onClick={() => addItemLocal(gadget.id)}
+                                  >
+                                    + Add Card / Slide
+                                  </Button>
+                                </div>
                               </div>
                               {(gadget.content.items ?? []).length === 0 ? (
                                 <small className="text-muted">
@@ -966,8 +1000,8 @@ export default function GadgetBuilderClient() {
                                           <img
                                             src={item.image}
                                             alt=""
-                                            style={{ width: 32, height: 28, objectFit: 'cover' }}
-                                            className="rounded border"
+                                            style={{ width: 44, height: 44, objectFit: 'cover' }}
+                                            className="rounded border flex-shrink-0"
                                           />
                                         )}
                                         <Button

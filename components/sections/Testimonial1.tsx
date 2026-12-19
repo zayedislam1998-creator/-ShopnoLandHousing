@@ -33,7 +33,7 @@ const settings2 = {
 };
 
 const imageSlides = [
-  "/uploads/hero/fd50f377-f504-4f84-8ec0-e70650cde3a6-shopno-banner-1.jpg",
+  "/uploads/hero/31eb9b32-a069-49c0-8c0a-ce9ffa5b6dbb-real_estate_promotional_banner_c-_ab97ffd4.jpg?v=2",
   BRAND_LOGO_URL,
   BRAND_LOGO_URL,
   BRAND_LOGO_URL,

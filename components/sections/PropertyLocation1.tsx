@@ -29,21 +29,21 @@ const swiperOptions = {
 };
 
 const LOCATION_IMAGES = [
-	'/uploads/hero/fd50f377-f504-4f84-8ec0-e70650cde3a6-shopno-banner-1.jpg',
-	'/uploads/hero/5c1a5550-df02-46ca-b5b6-912b84384574-shopno-banner-2.jpg',
-	'/uploads/hero/70f14875-f19f-4453-bcb0-503d2b2192ff-shopno-banner-3.jpg',
+	'/uploads/hero/31eb9b32-a069-49c0-8c0a-ce9ffa5b6dbb-real_estate_promotional_banner_c-_ab97ffd4.jpg?v=2',
+	'/uploads/hero/bd869beb-6ecf-4acb-82fc-7ba78f406599-create_promotional_real_estate_b-_54722168.jpg?v=2',
+	'/uploads/hero/63cc5e9b-8978-44fb-b564-1265e2245e54-website_hero_banner_design_59a692da-jpg_faf80c4f.jpg?v=2',
 	'/product-placeholder.svg',
-	'/uploads/hero/fd50f377-f504-4f84-8ec0-e70650cde3a6-shopno-banner-1.jpg',
+	'/uploads/hero/31eb9b32-a069-49c0-8c0a-ce9ffa5b6dbb-real_estate_promotional_banner_c-_ab97ffd4.jpg?v=2',
 ];
 
 const FALLBACK_SLIDES = [
-	{ img: '/uploads/hero/fd50f377-f504-4f84-8ec0-e70650cde3a6-shopno-banner-1.jpg', count: '13+', location: 'Tangail', href: '/properties' },
+	{ img: '/uploads/hero/31eb9b32-a069-49c0-8c0a-ce9ffa5b6dbb-real_estate_promotional_banner_c-_ab97ffd4.jpg?v=2', count: '13+', location: 'Tangail', href: '/properties' },
 ];
 
 export default function PropertyLocation1({ content, extraData }: { content?: GadgetContent; extraData?: GadgetExtraData }) {
 	const swiperRef = useRef<any>(null); // Ref to control Swiper
 	const dynamicSlides = (extraData?.categories ?? []).map((cat, idx) => ({
-		img: LOCATION_IMAGES[idx % LOCATION_IMAGES.length],
+		img: cat.coverImage || LOCATION_IMAGES[idx % LOCATION_IMAGES.length],
 		count: cat.productCount,
 		location: cat.name,
 		href: `/properties?category=${encodeURIComponent(cat.slug)}`,

@@ -441,26 +441,49 @@ export const getCachedPropertyCities = cachedQuery(
 
 export const getCachedPublicCategories = cachedQuery(
   async (): Promise<PublicCategoryDTO[]> => {
+    const coverSelect = {
+      where: { isPublished: true },
+      orderBy: [{ isFeatured: 'desc' as const }, { sortOrder: 'asc' as const }, { id: 'asc' as const }],
+      take: 1,
+      select: {
+        media: {
+          orderBy: [{ isCover: 'desc' as const }, { sortOrder: 'asc' as const }],
+          take: 1,
+          select: { media: { select: { url: true, revision: true } } },
+        },
+      },
+    }
     const parents = await prisma.propertyCategory.findMany({
       where: { isActive: true, parentId: null },
       orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
       include: {
         _count: { select: { properties: { where: { isPublished: true } } } },
+        properties: coverSelect,
         children: {
           where: { isActive: true },
-          include: { _count: { select: { properties: { where: { isPublished: true } } } } },
+          orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
+          include: {
+            _count: { select: { properties: { where: { isPublished: true } } } },
+            properties: coverSelect,
+          },
         },
       },
     })
-    return parents.map((cat) => ({
-      id: cat.id,
-      slug: cat.slug,
-      name: cat.name,
-      nameBn: cat.nameBn,
-      sortOrder: cat.sortOrder,
-      productCount:
-        cat._count.properties + cat.children.reduce((sum, child) => sum + child._count.properties, 0),
-    }))
+    return parents.map((cat) => {
+      const sample = [...cat.properties, ...cat.children.flatMap((c) => c.properties)]
+        .map((p) => p.media[0]?.media)
+        .find((m) => m?.url)
+      return {
+        id: cat.id,
+        slug: cat.slug,
+        name: cat.name,
+        nameBn: cat.nameBn,
+        sortOrder: cat.sortOrder,
+        productCount:
+          cat._count.properties + cat.children.reduce((sum, child) => sum + child._count.properties, 0),
+        coverImage: sample ? (sample.revision ? `${sample.url}?v=${sample.revision}` : sample.url) : null,
+      }
+    })
   },
   ['public-categories'],
   [CACHE_TAGS.properties],
