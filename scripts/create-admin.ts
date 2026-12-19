@@ -9,7 +9,7 @@ async function main() {
   const rl = readline.createInterface({ input, output })
 
   try {
-    console.log('\n=== ShopnoLand Housing — Create Admin User ===\n')
+    console.log('\n=== Shopno Green City Ltd. — Create Admin User ===\n')
 
     const emailInput = await rl.question('Admin Email: ')
     const email = emailInput.trim().toLowerCase()
@@ -17,8 +17,8 @@ async function main() {
       throw new Error('Please provide a valid email address.')
     }
 
-    const firstNameInput = await rl.question('First Name (default: ShopnoLand): ')
-    const firstName = firstNameInput.trim() || 'ShopnoLand'
+    const firstNameInput = await rl.question('First Name (default: Shopno Green City Ltd.): ')
+    const firstName = firstNameInput.trim() || 'Shopno Green City Ltd.'
 
     const lastNameInput = await rl.question('Last Name (default: Admin): ')
     const lastName = lastNameInput.trim() || 'Admin'

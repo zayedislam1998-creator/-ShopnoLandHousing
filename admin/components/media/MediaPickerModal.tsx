@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Badge, Button, Col, Form, InputGroup, Modal, Pagination, Row, Spinner } from 'react-bootstrap'
 import OptimizeImages, { canOptimize } from '@/components/media/OptimizeImages'
 import { formatAspectRatio, formatBytes } from '@/lib/media-types'
@@ -58,6 +58,11 @@ export default function MediaPickerModal({
   onSelect,
 }: MediaPickerModalProps) {
   const endpoint = personal ? '/api/account/media' : '/api/admin/media'
+  const fileInput = useRef<HTMLInputElement>(null)
+  const requestId = useRef(0)
+  const [problem, setProblem] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [optimizable, setOptimizable] = useState<MediaItem[]>([])
   const [batch, setBatch] = useState<MediaItem[]>([])
   const [items, setItems] = useState<MediaItem[]>([])
   const [folders, setFolders] = useState<FolderCount[]>([])
@@ -73,6 +78,7 @@ export default function MediaPickerModal({
   const [previewItem, setPreviewItem] = useState<MediaItem | null>(null)
 
   const loadMedia = useCallback(async (folder: string, query: string, pageNum: number) => {
+    const id = ++requestId.current
     setLoading(true)
     try {
       const params = new URLSearchParams()
@@ -84,20 +90,29 @@ export default function MediaPickerModal({
       const res = await fetch(`${endpoint}?${params.toString()}`)
       if (!res.ok) throw new Error('Failed to load media')
       const data = await res.json()
+      if (id !== requestId.current) return
       setItems(data.items ?? [])
+      setPicked(prev => {
+        const next = new Map(prev)
+        for (const item of data.items ?? []) if (next.has(item.id)) next.set(item.id, item)
+        return next
+      })
       setFolders(data.folders ?? [])
       setPage(Number(data.page ?? pageNum))
       setTotalPages(Number(data.totalPages ?? 1))
     } catch {
       toast.error('Could not load File Manager items')
     } finally {
-      setLoading(false)
+      if (id === requestId.current) setLoading(false)
     }
   }, [endpoint])
 
   useEffect(() => {
     if (!show) return
     // eslint-disable-next-line react-hooks/set-state-in-effect -- Reset draft selection when the picker is opened for another folder.
+    setProblem('')
+    setSearch('')
+    setOptimizable([])
     setActiveFolder(initialFolder)
     setPicked(new Map())
     loadMedia(initialFolder, '', 1)
@@ -105,6 +120,7 @@ export default function MediaPickerModal({
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault()
+    e.stopPropagation()
     loadMedia(activeFolder, search, 1)
   }
 
@@ -113,11 +129,13 @@ export default function MediaPickerModal({
     loadMedia(folderName, search, 1)
   }
 
-  const handleQuickUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const fileList = e.target.files
-    if (!fileList || fileList.length === 0) return
-
-    const files = Array.from(fileList)
+  const handleQuickUpload = async (files: File[]) => {
+    if (!files.length || uploading) return
+    if (multiple && maxSelection && picked.size + files.length > maxSelection) {
+      setProblem('You can add up to ' + Math.max(0, maxSelection - picked.size) + ' more images.')
+      return
+    }
+    setProblem('')
     const targetFolder = activeFolder === 'all' ? 'uploads' : activeFolder
     setUploading(true)
     setUploadProgress(`0 / ${files.length}`)
@@ -147,21 +165,60 @@ export default function MediaPickerModal({
 
       if (uploaded.length > 0) {
         toast.success(`Uploaded ${uploaded.length} of ${files.length} file(s)`)
-        const optimizable = uploaded.filter(canOptimize)
-        if (optimizable.length > 0) setBatch(optimizable)
-        await loadMedia(activeFolder, search, 1)
+        setOptimizable(uploaded.filter(canOptimize))
+        if (multiple) {
+          setPicked(prev => {
+            const next = new Map(prev)
+            for (const file of uploaded) {
+              if (maxSelection && next.size >= maxSelection) break
+              next.set(file.id, file)
+            }
+            return next
+          })
+        }
+        setSearch('')
+        await loadMedia(activeFolder, '', 1)
+        if (!multiple && uploaded.length === 1) setPreviewItem(uploaded[0])
       }
       if (failures.length > 0) {
-        toast.error(failures.slice(0, 2).join(' | '))
+        setProblem(failures.join(' · '))
       }
     } finally {
       setUploading(false)
       setUploadProgress('')
-      e.target.value = ''
     }
   }
 
+  const attached = (item: MediaItem) => selectedUrls.some(url => url.split('?')[0] === item.url.split('?')[0])
+
+  async function updateFile(item: MediaItem, remove = false) {
+    if (busy || (remove && !window.confirm('Permanently delete ' + item.fileName + ' from File Manager?'))) return
+    setBusy(true)
+    setProblem('')
+    try {
+      const res = await fetch(endpoint + '/' + encodeURIComponent(item.id), {
+        method: remove ? 'DELETE' : 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: remove ? undefined : JSON.stringify({ title: item.title, altText: item.altText }),
+      })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.error || 'Could not update file')
+      if (remove) {
+        setPreviewItem(null)
+        setPicked(prev => { const next = new Map(prev); next.delete(item.id); return next })
+        setOptimizable(prev => prev.filter(file => file.id !== item.id))
+      } else {
+        setPreviewItem({ ...item, ...data.item })
+      }
+      toast.success(remove ? 'File deleted' : 'File details saved')
+      await loadMedia(activeFolder, search, remove && items.length === 1 ? Math.max(1, page-1) : page)
+    } catch (err) {
+      setProblem(err instanceof Error ? err.message : 'File operation failed')
+    } finally { setBusy(false) }
+  }
+
   const togglePick = (item: MediaItem) => {
+    if (uploading || attached(item)) return
     if (!multiple) {
       onSelect([item])
       onHide()
@@ -188,8 +245,8 @@ export default function MediaPickerModal({
     <>
     {batch.length > 0 && <OptimizeImages items={batch} endpoint={endpoint}
       onClose={() => setBatch([])} onSaved={() => loadMedia(activeFolder, search, 1)} />}
-    <Modal show={show && !batch.length} onHide={onHide} size="xl" centered>
-      <Modal.Header closeButton className="py-2">
+    <Modal show={show && !batch.length && !previewItem} onHide={() => { if (!uploading) onHide() }} size="xl" centered scrollable fullscreen="sm-down">
+      <Modal.Header closeButton={!uploading} className="py-2">
         <Modal.Title className="d-flex align-items-center gap-2 fs-16">
           <IconifyIcon icon="ri:folder-image-line" width={20} height={20} />
           <span>{title}</span>
@@ -211,11 +268,19 @@ export default function MediaPickerModal({
             </InputGroup>
           </Form>
 
-          <label className="btn btn-sm btn-success mb-0 d-inline-flex align-items-center gap-1 cursor-pointer">
+          <div className="d-flex gap-2 flex-wrap">
+          {optimizable.length > 0 && <Button type="button" size="sm" variant="outline-secondary" onClick={() => setBatch(optimizable)}>Optimize uploads</Button>}
+          <Button type="button" size="sm" variant="success" disabled={uploading} onClick={() => fileInput.current?.click()}>
             {uploading ? <Spinner size="sm" animation="border" /> : <IconifyIcon icon="ri:upload-cloud-2-line" />}
-            <span>{uploading ? `Uploading ${uploadProgress}...` : 'Upload New'}</span>
-            <input type="file" multiple accept={personal ? "image/png,image/jpeg,image/webp,image/gif" : "image/png,image/jpeg,image/webp,image/gif,image/svg+xml"} hidden onChange={handleQuickUpload} disabled={uploading} />
-          </label>
+            <span>{uploading ? `Uploading ${uploadProgress}...` : 'Upload from device'}</span>
+          </Button>
+            <input ref={fileInput} type="file" multiple={multiple} accept={personal ? "image/png,image/jpeg,image/webp,image/gif" : "image/png,image/jpeg,image/webp,image/gif,image/svg+xml"} hidden onChange={e => { void handleQuickUpload(Array.from(e.target.files ?? [])); e.target.value = '' }} disabled={uploading} />
+          </div>
+        </div>
+        {problem && <div role="alert" className="alert alert-danger text-break">{problem}</div>}
+        <div className="rounded border bg-light-subtle py-2 px-3 mb-2 small text-muted" onDragOver={e => e.preventDefault()}
+          onDrop={e => { e.preventDefault(); void handleQuickUpload(Array.from(e.dataTransfer.files).slice(0, multiple ? undefined : 1)) }}>
+          Drop images here or upload from your device · {personal ? 5 : 10} MB per image
         </div>
 
         <div className="d-flex gap-1 mb-2 pb-2 border-bottom overflow-x-auto flex-nowrap">
@@ -249,17 +314,15 @@ export default function MediaPickerModal({
         ) : (
           <Row className="g-2">
             {items.map((item) => {
-              const baseItemUrl = item.url.split('?')[0]
-              const isSelected =
-                picked.has(item.id) || selectedUrls.some((u) => u.split('?')[0] === baseItemUrl)
+              const isSelected = picked.has(item.id) || attached(item)
               return (
                 <Col key={item.id} xs={6} sm={4} md={3} lg={2}>
                   <div
-                    role="button"
+                    role="button" aria-pressed={isSelected}
                     tabIndex={0}
                     onClick={() => togglePick(item)}
                     onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') togglePick(item)
+                      if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); togglePick(item) }
                     }}
                     className={`border rounded p-1 h-100 d-flex flex-column justify-content-between ${
                       isSelected ? 'border-primary border-2 bg-primary-subtle' : 'bg-light-subtle'
@@ -268,7 +331,7 @@ export default function MediaPickerModal({
                   >
                     <div
                       className="rounded overflow-hidden bg-light d-flex align-items-center justify-content-center mb-1 position-relative"
-                      style={{ height: 74 }}
+                      style={{ height: 118 }}
                     >
                       <img
                         src={item.revision ? item.url + '?v=' + item.revision : item.url}
@@ -293,9 +356,9 @@ export default function MediaPickerModal({
                           e.stopPropagation()
                           setPreviewItem(item)
                         }}
-                        title="Preview Full Image"
+                        aria-label="Preview Full Image" title="Preview Full Image"
                         className="btn btn-light btn-sm position-absolute top-0 start-0 m-1 p-0 d-flex align-items-center justify-content-center"
-                        style={{ width: 22, height: 22, opacity: 0.9 }}
+                        style={{ width: 32, height: 32, opacity: 0.9 }}
                       >
                         <IconifyIcon icon="ri:eye-line" width={12} height={12} />
                       </button>
@@ -323,6 +386,11 @@ export default function MediaPickerModal({
                           : 'Loading size...'}
                       </div>
                     </div>
+                    <button type="button" className="btn btn-sm btn-light w-100 mt-2" onClick={e => {
+                      e.stopPropagation()
+                      setProblem('')
+                      setPreviewItem(item)
+                    }}>{attached(item) ? 'Attached · Details' : picked.has(item.id) ? 'Selected · Details' : 'Details / Delete'}</button>
                   </div>
                 </Col>
               )
@@ -345,11 +413,11 @@ export default function MediaPickerModal({
           </span>
         </div>
         <div className="d-flex gap-2">
-          <Button size="sm" variant="light" onClick={onHide}>
+          <Button size="sm" variant="light" disabled={uploading} onClick={onHide}>
             Cancel
           </Button>
           {multiple && (
-            <Button size="sm" variant="primary" disabled={picked.size === 0} onClick={handleConfirmMultiple}>
+            <Button size="sm" variant="primary" disabled={uploading || picked.size === 0} onClick={handleConfirmMultiple}>
               Insert Selected ({picked.size})
             </Button>
           )}
@@ -357,8 +425,8 @@ export default function MediaPickerModal({
       </Modal.Footer>
     </Modal>
 
-    <Modal show={!!previewItem} onHide={() => setPreviewItem(null)} centered size="lg">
-      <Modal.Header closeButton className="py-2">
+    <Modal onKeyDown={(e: React.KeyboardEvent) => { if (e.key === 'Enter' && e.target instanceof HTMLInputElement) e.preventDefault() }} show={show && !!previewItem} scrollable fullscreen="sm-down" onHide={() => { if (!busy) setPreviewItem(null) }} centered size="lg">
+      <Modal.Header closeButton={!busy} className="py-2">
         <Modal.Title className="fs-15 text-truncate">
           {previewItem?.title || previewItem?.fileName}
         </Modal.Title>
@@ -369,29 +437,48 @@ export default function MediaPickerModal({
             src={previewItem.revision ? `${previewItem.url}?v=${previewItem.revision}` : previewItem.url}
             alt={previewItem.altText || previewItem.fileName}
             className="img-fluid rounded"
-            style={{ maxHeight: '70vh', objectFit: 'contain' }}
+            style={{ maxHeight: '43dvh', objectFit: 'contain' }}
           />
         )}
+        {previewItem && <div className="text-start bg-body rounded p-3 mt-2 text-break">
+          <strong>{previewItem.fileName}</strong>
+          <div className="small text-muted mb-2">{previewItem.mimeType} · {formatBytes(previewItem.sizeBytes)} · {new Date(previewItem.createdAt).toLocaleDateString()}
+            {dimsMap[previewItem.id] && ' · ' + dimsMap[previewItem.id].w + ' × ' + dimsMap[previewItem.id].h + ' px'}</div>
+          <label className="w-100 mb-2">Title
+            <Form.Control maxLength={160} value={previewItem.title ?? ''} onChange={e => setPreviewItem({...previewItem,title:e.target.value})} />
+          </label>
+          <label className="w-100 mb-2">Alt text
+            <Form.Control maxLength={500} value={previewItem.altText ?? ''} onChange={e => setPreviewItem({...previewItem,altText:e.target.value})} />
+          </label>
+          {previewItem.usedIn.map((use,i) => <div className="small" key={i}>{use.module} · {use.label}</div>)}
+          {problem && <div role="alert" className="alert alert-danger">{problem}</div>}
+          <div className="d-flex gap-2 mt-2 flex-wrap">
+            <Button type="button" size="sm" disabled={busy} onClick={() => updateFile(previewItem)}>Save details</Button>
+            <Button type="button" size="sm" variant="outline-danger" disabled={busy || previewItem.source === 'theme' || !!previewItem.usedIn.length || attached(previewItem)}
+              onClick={() => updateFile(previewItem,true)}>Delete file</Button>
+          </div>
+          {(attached(previewItem) || !!previewItem.usedIn.length) && <small>Remove this photo from linked content and save before deleting it.</small>}
+        </div>}
       </Modal.Body>
       <Modal.Footer className="py-2 justify-content-between">
         <span className="fs-12 text-muted">
           {previewItem ? `${previewItem.folder} • ${formatBytes(previewItem.sizeBytes)}` : ''}
         </span>
         <div className="d-flex gap-2">
-          <Button size="sm" variant="light" onClick={() => setPreviewItem(null)}>
+          <Button size="sm" variant="light" disabled={busy} onClick={() => setPreviewItem(null)}>
             Close
           </Button>
           {previewItem && (
             <Button
               size="sm"
-              variant="primary"
+              variant="primary" disabled={busy || attached(previewItem)}
               onClick={() => {
                 const target = previewItem
                 setPreviewItem(null)
                 togglePick(target)
               }}
             >
-              {multiple ? 'Toggle Select' : 'Select Photo'}
+              {attached(previewItem) ? 'Attached' : multiple ? (picked.has(previewItem.id) ? 'Deselect' : 'Select') : 'Select Photo'}
             </Button>
           )}
         </div>

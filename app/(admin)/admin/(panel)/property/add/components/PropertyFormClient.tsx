@@ -3,11 +3,12 @@
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useEffect, useState } from 'react'
-import { Badge, Button, Card, CardBody, CardHeader, Col, Form, InputGroup, Row, Spinner } from 'react-bootstrap'
+import { Button, Card, CardBody, CardHeader, Col, Form, InputGroup, Row, Spinner } from 'react-bootstrap'
 import { toast } from 'react-toastify'
 import { useAdminSettings } from '@admin/context/useAdminSettings'
-import MediaPickerModal, { type MediaItem } from '@admin/components/media/MediaPickerModal'
-import IconifyIcon from '@admin/components/wrappers/IconifyIcon'
+import ProductFields, { readProductFields } from '../../components/ProductFields'
+import ProductDocument from '../../components/ProductDocument'
+import ProductGallery from '../../components/ProductGallery'
 
 const AMENITY_OPTIONS = [
   'Parking',
@@ -39,7 +40,6 @@ export default function PropertyFormClient() {
   const [saving, setSaving] = useState(false)
   const [savedRecently, setSavedRecently] = useState(false)
   const [saveError, setSaveError] = useState('')
-  const [showPicker, setShowPicker] = useState(false)
 
   const [title, setTitle] = useState('')
   const [nameBn, setNameBn] = useState('')
@@ -141,32 +141,11 @@ export default function PropertyFormClient() {
     })()
   }, [editId])
 
+  const productOnly = type === 'PHYSICAL' || type === 'DIGITAL' ||
+    (type === 'COMMERCIAL' && ['physical', 'digital'].includes(String(existingDynamicSpecs.productType)))
+
   const toggleAmenity = (name: string) => {
     setAmenities((prev) => (prev.includes(name) ? prev.filter((a) => a !== name) : [...prev, name]))
-  }
-
-  const handleMediaPicked = (picked: MediaItem[]) => {
-    setPhotos((prev) => {
-      const existingIds = new Set(prev.map((p) => p.id))
-      const additions = picked
-        .filter((item) => !existingIds.has(item.id))
-        .map((item) => ({ id: item.id, url: item.url }))
-      return [...prev, ...additions]
-    })
-  }
-
-  const makeCover = (index: number) => {
-    if (index === 0) return
-    setPhotos((prev) => {
-      const next = [...prev]
-      const [chosen] = next.splice(index, 1)
-      next.unshift(chosen)
-      return next
-    })
-  }
-
-  const removePhoto = (index: number) => {
-    setPhotos((prev) => prev.filter((_, i) => i !== index))
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -185,7 +164,7 @@ export default function PropertyFormClient() {
         badgeLabel,
         priceMin: priceType === 'contact_for_price' ? 0 : Math.max(0, Number(priceMin) || 0),
         priceMax: priceType === 'contact_for_price' ? null : priceMax ? Number(priceMax) : null,
-        dynamicSpecs: { ...existingDynamicSpecs, priceType },
+        dynamicSpecs: { ...readProductFields(e.currentTarget as HTMLFormElement, existingDynamicSpecs), priceType },
         sizeMin: sizeMin ? Number(sizeMin) : null,
         sizeMax: sizeMax ? Number(sizeMax) : null,
         sizeUnit,
@@ -245,8 +224,8 @@ export default function PropertyFormClient() {
         <Row className="g-3">
           <Col lg={8}>
             <Card className="mb-3">
-              <CardHeader className="d-flex justify-content-between align-items-center">
-                <h5 className="card-title mb-0">{editId ? 'Edit Property' : 'Property Information'}</h5>
+              <CardHeader className="d-flex flex-wrap gap-2 justify-content-between align-items-center">
+                <h5 className="card-title mb-0">{editId ? 'Edit listing' : 'Product or property information'}</h5>
                 <Link href="/admin/property/list" className="btn btn-sm btn-light">
                   Back to List
                 </Link>
@@ -260,7 +239,7 @@ export default function PropertyFormClient() {
                         required
                         value={title}
                         onChange={(e) => setTitle(e.target.value)}
-                        placeholder="e.g. Shopno Land Housing – AAC Block 600 × 200 × 100 mm"
+                        placeholder="e.g. Shopno Green City Ltd. – AAC Block 600 × 200 × 100 mm"
                       />
                     </Form.Group>
                   </Col>
@@ -270,7 +249,7 @@ export default function PropertyFormClient() {
                       <Form.Control
                         value={nameBn}
                         onChange={(e) => setNameBn(e.target.value)}
-                        placeholder="যেমন: স্বপ্ন ল্যান্ড হাউজিং – এএসি ব্লক"
+                        placeholder="যেমন: স্বপ্ন গ্রীন সিটি লিমিটেড – এএসি ব্লক"
                       />
                     </Form.Group>
                   </Col>
@@ -415,34 +394,36 @@ export default function PropertyFormClient() {
                     </Form.Group>
                   </Col>
 
-                  <Col md={3}>
-                    <Form.Group>
-                      <Form.Label>Bedrooms</Form.Label>
-                      <Form.Control type="number" value={bedrooms} onChange={(e) => setBedrooms(e.target.value)} />
-                    </Form.Group>
-                  </Col>
-                  <Col md={3}>
-                    <Form.Group>
-                      <Form.Label>Bathrooms</Form.Label>
-                      <Form.Control type="number" value={bathrooms} onChange={(e) => setBathrooms(e.target.value)} />
-                    </Form.Group>
-                  </Col>
-                  <Col md={3}>
-                    <Form.Group>
-                      <Form.Label>Garages</Form.Label>
-                      <Form.Control type="number" value={garages} onChange={(e) => setGarages(e.target.value)} />
-                    </Form.Group>
-                  </Col>
-                  <Col md={3}>
-                    <Form.Group>
-                      <Form.Label>Floors</Form.Label>
-                      <Form.Control type="number" value={floors} onChange={(e) => setFloors(e.target.value)} />
-                    </Form.Group>
-                  </Col>
+                  {!productOnly && <>
+                    <Col md={3}>
+                      <Form.Group>
+                        <Form.Label>Bedrooms</Form.Label>
+                        <Form.Control type="number" value={bedrooms} onChange={(e) => setBedrooms(e.target.value)} />
+                      </Form.Group>
+                    </Col>
+                    <Col md={3}>
+                      <Form.Group>
+                        <Form.Label>Bathrooms</Form.Label>
+                        <Form.Control type="number" value={bathrooms} onChange={(e) => setBathrooms(e.target.value)} />
+                      </Form.Group>
+                    </Col>
+                    <Col md={3}>
+                      <Form.Group>
+                        <Form.Label>Garages</Form.Label>
+                        <Form.Control type="number" value={garages} onChange={(e) => setGarages(e.target.value)} />
+                      </Form.Group>
+                    </Col>
+                    <Col md={3}>
+                      <Form.Group>
+                        <Form.Label>Floors</Form.Label>
+                        <Form.Control type="number" value={floors} onChange={(e) => setFloors(e.target.value)} />
+                      </Form.Group>
+                    </Col>
+                  </>}
 
                   <Col md={6}>
                     <Form.Group>
-                      <Form.Label>Address *</Form.Label>
+                      <Form.Label>Product / property address *</Form.Label>
                       <Form.Control required value={address} onChange={(e) => setAddress(e.target.value)} />
                     </Form.Group>
                   </Col>
@@ -462,25 +443,25 @@ export default function PropertyFormClient() {
                   <Col md={12}>
                     <Form.Group>
                       <Form.Label>Short Summary</Form.Label>
-                      <Form.Control value={summary} onChange={(e) => setSummary(e.target.value)} />
+                      <Form.Control as="textarea" rows={3} maxLength={500} value={summary} onChange={(e) => setSummary(e.target.value)} />
+                    </Form.Group>
+                  </Col>
+                  <Col md={12}>
+                    <Form.Group>
+                      <ProductFields initial={existingDynamicSpecs} />
                     </Form.Group>
                   </Col>
                   <Col md={12}>
                     <Form.Group>
                       <Form.Label>Full Description</Form.Label>
-                      <Form.Control
-                        as="textarea"
-                        rows={4}
-                        value={description}
-                        onChange={(e) => setDescription(e.target.value)}
-                      />
+                      <ProductDocument key={editId || "new"} value={description} onChange={setDescription} />
                     </Form.Group>
                   </Col>
                 </Row>
               </CardBody>
             </Card>
 
-            <Card>
+            {!productOnly && <Card>
               <CardHeader>
                 <h5 className="card-title mb-0">Amenities</h5>
               </CardHeader>
@@ -499,62 +480,12 @@ export default function PropertyFormClient() {
                   ))}
                 </Row>
               </CardBody>
-            </Card>
+            </Card>}
           </Col>
 
           <Col lg={4}>
             <Card className="mb-3">
-              <CardHeader className="d-flex justify-content-between align-items-center">
-                <h5 className="card-title mb-0">Property Gallery</h5>
-                <Button size="sm" variant="primary" onClick={() => setShowPicker(true)}>
-                  <IconifyIcon icon="ri:folder-image-line" className="me-1" />
-                  Select Photos
-                </Button>
-              </CardHeader>
-              <CardBody>
-                {photos.length === 0 ? (
-                  <div className="text-center text-muted py-4 border rounded bg-light-subtle">
-                    No photos selected. Click &quot;Select Photos&quot; to pick from File Manager.
-                  </div>
-                ) : (
-                  <Row className="g-2">
-                    {photos.map((photo, idx) => (
-                      <Col xs={6} key={photo.id}>
-                        <div className="border rounded p-1 position-relative">
-                          <img
-                            src={photo.url}
-                            alt={`Photo ${idx + 1}`}
-                            style={{ width: '100%', height: 90, objectFit: 'cover' }}
-                            className="rounded"
-                          />
-                          {idx === 0 && (
-                            <Badge bg="success" className="position-absolute top-0 start-0 m-2">
-                              Cover
-                            </Badge>
-                          )}
-                          <div className="d-flex justify-content-between mt-1">
-                            {idx !== 0 ? (
-                              <Button size="sm" variant="light" className="py-0 px-1 fs-11" onClick={() => makeCover(idx)}>
-                                Set Cover
-                              </Button>
-                            ) : (
-                              <span className="fs-11 text-success fw-medium">Main</span>
-                            )}
-                            <Button
-                              size="sm"
-                              variant="soft-danger"
-                              className="py-0 px-1"
-                              onClick={() => removePhoto(idx)}
-                            >
-                              <IconifyIcon icon="ri:close-line" />
-                            </Button>
-                          </div>
-                        </div>
-                      </Col>
-                    ))}
-                  </Row>
-                )}
-              </CardBody>
+              <CardBody><ProductGallery photos={photos} onChange={setPhotos} /></CardBody>
             </Card>
 
             <Card className="mb-3">
@@ -603,20 +534,11 @@ export default function PropertyFormClient() {
 
             {saveError && <div className="text-danger fs-12 mb-2">{saveError}</div>}
             <Button type="submit" variant={savedRecently ? 'success' : 'primary'} size="lg" className="w-100" disabled={saving}>
-              {saving ? 'Saving...' : savedRecently ? '✓ Saved' : editId ? 'Update Property' : 'Publish Property'}
+              {saving ? 'Saving...' : savedRecently ? '✓ Saved' : editId ? 'Save changes' : isPublished ? 'Publish listing' : 'Save draft'}
             </Button>
           </Col>
         </Row>
       </Form>
-
-      <MediaPickerModal
-        show={showPicker}
-        onHide={() => setShowPicker(false)}
-        multiple
-        initialFolder="properties"
-        selectedUrls={photos.map((p) => p.url)}
-        onSelect={handleMediaPicked}
-      />
     </>
   )
 }

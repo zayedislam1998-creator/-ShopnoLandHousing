@@ -10,7 +10,10 @@ export async function GET(request: Request) {
       return new Response(null, {
         status: 307,
         headers: {
-          Location: target.toString(),
+          // Keep local icons on the browser's public host behind reverse proxies.
+          Location: target.origin === current.origin && !target.pathname.startsWith('//')
+            ? target.pathname + target.search + target.hash
+            : target.href,
           'Cache-Control': 'public, max-age=300, stale-while-revalidate=3600',
         },
       })

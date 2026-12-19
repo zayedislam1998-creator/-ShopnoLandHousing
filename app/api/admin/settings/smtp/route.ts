@@ -59,8 +59,8 @@ export async function POST(request: NextRequest) {
   try {
     await sendSystemEmail({
       to: recipient,
-      subject: 'ShopnoLand Housing — SMTP Test Email',
-      text: `This test email confirms your ShopnoLand SMTP configuration is working (${new Date().toISOString()}).`,
+      subject: 'Shopno Green City Ltd. — SMTP Test Email',
+      text: `This test email confirms your Shopno Green City Ltd. SMTP configuration is working (${new Date().toISOString()}).`,
       forceConfiguredCheck: true,
     })
     return NextResponse.json({ ok: true, to: recipient }, { headers: noStore })

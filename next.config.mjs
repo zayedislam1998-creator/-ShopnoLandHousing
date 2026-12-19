@@ -7,6 +7,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const nextConfig = {
   agentRules: false,
   poweredByHeader: false,
+  experimental: { cpus: 2 },
   async redirects() {
     return [
       { source: '/admin', destination: '/admin/dashboards/analytics', permanent: false },

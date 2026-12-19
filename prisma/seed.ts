@@ -1,3 +1,4 @@
+import { BRAND_LOGO_URL } from '../lib/brand-media'
 import { PrismaClient } from '@prisma/client'
 
 import { DEFAULT_PAGE_SECTIONS } from '../lib/page-builder'
@@ -11,22 +12,25 @@ async function main() {
     update: {},
     create: {
       id: 'default',
-      siteName: 'Shopno Land Housing',
-      tagline: 'স্বপ্ন ল্যান্ড হাউজিং — Real Estate, AAC Blocks, Hospitality, Hostel & Healthcare',
+      logoUrl: BRAND_LOGO_URL,
+      logoLightUrl: BRAND_LOGO_URL,
+      faviconUrl: BRAND_LOGO_URL,
+      siteName: 'Shopno Green City Ltd.',
+      tagline: 'স্বপ্ন গ্রীন সিটি লিমিটেড — Real Estate, AAC Blocks, Hospitality, Hostel & Healthcare',
       phone: '01639-725217',
       email: 'shopnoland17@gmail.com',
-      address: 'এফ আর এম শপিং কমপ্লেক্স, ক্যাপসুলের দক্ষিণ পাশ (আন্ডার গ্রাউন্ড), টাঙ্গাইল।',
+      address: 'মমতা কমপ্লেক্স, ক্লাব রোড, টাঙ্গাইল',
       currencyCode: 'BDT',
       currencySign: '৳',
       headerStyle: 4,
       footerStyle: 4,
       contactConfig: {
-        secondaryPhone: '01628-982555',
+        secondaryPhone: '',
         salesEmail: 'shopnoland17@gmail.com',
         websiteUrl: 'shopnolandhousing.com',
-        googleMapUrl: 'https://maps.google.com/?q=Tangail,Bangladesh',
+        googleMapUrl: 'https://maps.google.com/?q=Mamata+Complex,Club+Road,Tangail,Bangladesh',
         googleMapEmbedUrl:
-          'https://maps.google.com/maps?q=Tangail,Bangladesh&t=&z=13&ie=UTF8&iwloc=&output=embed',
+          'https://maps.google.com/maps?q=Mamata+Complex,Club+Road,Tangail,Bangladesh&t=&z=13&ie=UTF8&iwloc=&output=embed',
       },
       socialLinks: {
         facebook: 'https://facebook.com',
@@ -46,7 +50,7 @@ async function main() {
       isActive: true,
       sortOrder: 1,
       content: {
-        eyebrow: 'স্বপ্ন ল্যান্ড হাউজিং | Shopno Land Housing',
+        eyebrow: 'স্বপ্ন গ্রীন সিটি লিমিটেড | Shopno Green City Ltd.',
         heading: 'আস্থা, সততা ও স্বচ্ছতায় গড়া বহুমুখী ব্যবসায়িক ও আবাসন উদ্যোগ',
         subheading:
           'নির্মাণসামগ্রী (AAC ব্লক), আবাসিক জমি ও মডেল হাউজিং, হোটেল ও রেস্টুরেন্ট, ছাত্রাবাস এবং আধুনিক স্বাস্থ্যসেবা — এক ছাতার নিচে সব সেবা।',
@@ -61,7 +65,7 @@ async function main() {
       isActive: true,
       sortOrder: 2,
       content: {
-        heading: 'Why Choose Shopno Land Housing',
+        heading: 'Why Choose Shopno Green City Ltd.',
       },
     },
     {
@@ -71,8 +75,8 @@ async function main() {
       isActive: true,
       sortOrder: 3,
       content: {
-        eyebrow: 'About Shopno Land Housing',
-        heading: 'স্বপ্ন ল্যান্ড হাউজিং — আস্থা, সততা ও স্বচ্ছতায় গড়া বহুমুখী উদ্যোগ',
+        eyebrow: 'About Shopno Green City Ltd.',
+        heading: 'স্বপ্ন গ্রীন সিটি লিমিটেড — আস্থা, সততা ও স্বচ্ছতায় গড়া বহুমুখী উদ্যোগ',
         description:
           'নির্মাণসামগ্রী (AAC ব্লক), আবাসিক জমি ও মডেল হাউজিং, হোটেল ও রেস্টুরেন্ট, নিরাপদ ছাত্রাবাস এবং স্বাস্থ্যসেবায় মানসম্মত ও স্বচ্ছ সেবা প্রদানে আমরা প্রতিশ্রুতিবদ্ধ।',
         primaryCtaLabel: 'বিস্তারিত জানুন',

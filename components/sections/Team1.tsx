@@ -1,4 +1,5 @@
 "use client";
+import { BRAND_LOGO_URL } from '@/lib/brand-media'
 import { useSiteSettings } from "@/components/common/SiteSettingsProvider";
 import type { GadgetContent, GadgetExtraData } from "@/components/gadgets/types";
 import Link from "next/link";
@@ -42,7 +43,7 @@ export default function Team1({
               <div className="team-widget-boxarea">
                 <div className="img1 image-anime">
                   <img
-                    src={member.photoUrl || '/uploads/logo/a2ddcf21-4307-4793-bdc1-e96b995bb547-shopno-land-logo.jpg'}
+                    src={member.photoUrl || BRAND_LOGO_URL}
                     alt={member.name}
                   />
                   <div className="share">

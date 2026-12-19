@@ -10,7 +10,7 @@ export default function Hero2({ content }: { content?: GadgetContent }) {
 	const images = resolveHeroImages(content)
 	const ratio = resolveHeroRatio(content)
 	const fit = resolveHeroFit(content)
-	const eyebrow = content?.eyebrow || 'Shopno Land Housing'
+	const eyebrow = content?.eyebrow || 'Shopno Green City Ltd.'
 	const heading = content?.heading || 'Construction, Housing, Hospitality & Healthcare'
 	const ctaLabel = content?.primaryCtaLabel || 'Explore Our Catalog'
 	const ctaHref = content?.primaryCtaHref || '/properties'

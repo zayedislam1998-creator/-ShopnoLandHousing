@@ -1,4 +1,5 @@
 "use client";
+import { BRAND_LOGO_URL } from '@/lib/brand-media'
 import { useSiteSettings } from "@/components/common/SiteSettingsProvider";
 import type { GadgetContent, GadgetExtraData } from "@/components/gadgets/types";
 import { DEFAULT_SITE_SETTINGS, resolveAboutStats } from "@/lib/site-settings-shared";
@@ -38,7 +39,7 @@ export default function About1({ content, extraData }: { content?: GadgetContent
               <div className="author-img aniamtion-key-1">
                 <h3>Our Happy Customer</h3>
                 <div className="space18" />
-                <img src="/uploads/logo/a2ddcf21-4307-4793-bdc1-e96b995bb547-shopno-land-logo.jpg" alt={settings.siteName} />
+                <img src={settings.logoUrl || BRAND_LOGO_URL} alt={settings.siteName} />
               </div>
             </div>
           </div>

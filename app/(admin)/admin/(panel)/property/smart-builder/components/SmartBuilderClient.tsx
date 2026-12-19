@@ -6,7 +6,8 @@ import IconifyIcon from '@admin/components/wrappers/IconifyIcon'
 import { useAdminSettings } from '@admin/context/useAdminSettings'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import ProductDocument from '../../components/ProductDocument'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Badge, Button, Card, CardBody, CardFooter, CardHeader, Col, Form, InputGroup, Modal, Row, Spinner } from 'react-bootstrap'
 import { toast } from 'react-toastify'
 
@@ -59,7 +60,6 @@ const AMENITY_OPTIONS = [
 export default function SmartBuilderClient() {
   const router = useRouter()
   const { currencySign } = useAdminSettings()
-  const editorRef = useRef<HTMLDivElement>(null)
 
   const [step, setStep] = useState(1)
   const [saving, setSaving] = useState(false)
@@ -121,7 +121,6 @@ export default function SmartBuilderClient() {
   const [externalImageUrl, setExternalImageUrl] = useState('')
   const [videoUrl, setVideoUrl] = useState('')
   const [showPicker, setShowPicker] = useState(false)
-  const [pickerForEditor, setPickerForEditor] = useState(false)
   const [cropTarget, setCropTarget] = useState<SelectedPhoto | null>(null)
 
   // Step 5: Tags, SEO & Publish
@@ -191,13 +190,7 @@ export default function SmartBuilderClient() {
     })
   }
 
-  useEffect(() => {
-    if (step === 2 && editorRef.current && editorRef.current.innerHTML !== descriptionHtml) {
-      editorRef.current.innerHTML = descriptionHtml
-    }
-    // Only hydrate editor DOM when entering Step 2
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [step])
+
 
   const handleCreateCategory = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -255,27 +248,6 @@ export default function SmartBuilderClient() {
       toast.error(err instanceof Error ? err.message : 'Failed to create type')
     } finally {
       setSavingType(false)
-    }
-  }
-
-  const execEditorCmd = (cmd: string, value?: string) => {
-    editorRef.current?.focus()
-    document.execCommand(cmd, false, value)
-    if (editorRef.current) {
-      setDescriptionHtml(editorRef.current.innerHTML)
-    }
-  }
-
-  const insertImageIntoEditor = (url: string) => {
-    editorRef.current?.focus()
-    const source = new URL(url, window.location.origin)
-    if (!['https:', 'http:'].includes(source.protocol)) return
-    const image = document.createElement('img')
-    image.src = source.origin === window.location.origin ? `${source.pathname}${source.search}` : source.href
-    image.alt = 'Property detail'
-    document.execCommand('insertHTML', false, image.outerHTML)
-    if (editorRef.current) {
-      setDescriptionHtml(editorRef.current.innerHTML)
     }
   }
 
@@ -356,7 +328,7 @@ export default function SmartBuilderClient() {
       const payload = {
         title: title.trim(),
         summary: summary.trim() || null,
-        description: descriptionHtml || editorRef.current?.innerHTML || null,
+        description: descriptionHtml || null,
         status: mappedStatus,
         type,
         commerceMode,
@@ -626,7 +598,7 @@ export default function SmartBuilderClient() {
               </Col>
 
               <Col md={6}>
-                <Form.Label className="fw-semibold">Address / Location *</Form.Label>
+                <Form.Label className="fw-semibold">Product / property address *</Form.Label>
                 <Form.Control
                   value={address}
                   onChange={(e) => setAddress(e.target.value)}
@@ -648,63 +620,8 @@ export default function SmartBuilderClient() {
           {step === 2 && (
             <Row className="g-4">
               <Col xs={12}>
-                <Form.Label className="fw-semibold">Full Description (Rich Document Editor)</Form.Label>
-                <div className="border rounded overflow-hidden">
-                  <div className="bg-light border-bottom p-2 d-flex flex-wrap gap-1">
-                    <Button size="sm" variant="white" className="border" onClick={() => execEditorCmd('bold')} title="Bold">
-                      <strong>B</strong>
-                    </Button>
-                    <Button size="sm" variant="white" className="border" onClick={() => execEditorCmd('italic')} title="Italic">
-                      <em>I</em>
-                    </Button>
-                    <Button size="sm" variant="white" className="border" onClick={() => execEditorCmd('underline')} title="Underline">
-                      <u>U</u>
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="white"
-                      className="border"
-                      onClick={() => execEditorCmd('hiliteColor', '#fef08a')}
-                      title="Highlight Text"
-                    >
-                      <span style={{ background: '#fef08a', padding: '0 4px' }}>Highlight</span>
-                    </Button>
-                    <Button size="sm" variant="white" className="border" onClick={() => execEditorCmd('formatBlock', 'H3')}>
-                      H3
-                    </Button>
-                    <Button size="sm" variant="white" className="border" onClick={() => execEditorCmd('insertUnorderedList')}>
-                      • List
-                    </Button>
-                    <Button size="sm" variant="white" className="border" onClick={() => execEditorCmd('insertOrderedList')}>
-                      1. List
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="white"
-                      className="border"
-                      onClick={() => {
-                        setPickerForEditor(true)
-                        setShowPicker(true)
-                      }}
-                    >
-                      <IconifyIcon icon="ri:image-add-line" className="me-1" />
-                      Insert Image
-                    </Button>
-                  </div>
-                  <div
-                    ref={editorRef}
-                    contentEditable
-                    suppressContentEditableWarning
-                    onInput={(e) => setDescriptionHtml(e.currentTarget.innerHTML)}
-                    className="p-3 bg-white"
-                    style={{ minHeight: 190, outline: 'none' }}
-                    onPaste={event => {
-                      event.preventDefault()
-                      execEditorCmd('insertText', event.clipboardData.getData('text/plain'))
-                    }}
-                    onDrop={event => event.preventDefault()}
-                  />
-                </div>
+                <Form.Label className="fw-semibold">Full Description</Form.Label>
+                <ProductDocument value={descriptionHtml} onChange={setDescriptionHtml} />
               </Col>
 
               {/* Dynamic Specs Based on Type / Mode */}
@@ -969,7 +886,6 @@ export default function SmartBuilderClient() {
                     type="button"
                     variant="primary"
                     onClick={() => {
-                      setPickerForEditor(false)
                       setShowPicker(true)
                     }}
                   >
@@ -1205,12 +1121,8 @@ export default function SmartBuilderClient() {
       <MediaPickerModal
         show={showPicker}
         onHide={() => setShowPicker(false)}
-        multiple={!pickerForEditor}
+        multiple initialFolder="properties" selectedUrls={photos.map(p => p.url)}
         onSelect={(items: MediaItem[]) => {
-          if (pickerForEditor) {
-            if (items[0]) insertImageIntoEditor(items[0].url)
-            return
-          }
           setPhotos((prev) => {
             const existing = new Set(prev.map((x) => x.url))
             const next = items.filter((i) => !existing.has(i.url)).map((i) => ({ id: i.id, url: i.url }))

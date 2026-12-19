@@ -32,7 +32,7 @@ export async function getSmtpAdminSettings(): Promise<SmtpAdminSettings> {
     user: row?.smtpUser ?? '',
     hasPassword: Boolean(row?.smtpPasswordSealed && row.smtpPasswordSealed.length > 0),
     fromEmail: row?.smtpFromEmail ?? '',
-    fromName: row?.smtpFromName ?? 'ShopnoLand Housing',
+    fromName: row?.smtpFromName ?? 'Shopno Green City Ltd.',
   }
 }
 
@@ -44,7 +44,7 @@ export async function saveSmtpAdminSettings(input: Record<string, unknown>): Pro
   const secure = Boolean(input.secure)
   const user = typeof input.user === 'string' ? input.user.trim().slice(0, 255) : ''
   const fromEmail = typeof input.fromEmail === 'string' ? input.fromEmail.trim().slice(0, 254) : ''
-  const fromName = typeof input.fromName === 'string' ? input.fromName.trim().slice(0, 120) : 'ShopnoLand Housing'
+  const fromName = typeof input.fromName === 'string' ? input.fromName.trim().slice(0, 120) : 'Shopno Green City Ltd.'
   const newPassword = typeof input.password === 'string' ? input.password : ''
   const clearPassword = input.clearPassword === true
 

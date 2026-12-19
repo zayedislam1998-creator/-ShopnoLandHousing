@@ -2,6 +2,7 @@ export type ListingActionKind = 'product' | 'rent' | 'service' | 'property'
 
 export type ListingFlowConfig = {
   kind: ListingActionKind
+  confirmPrice: boolean
   isUnavailable: boolean
   unavailableLabel: string | null
   primaryLabel: string
@@ -20,10 +21,12 @@ type FlowInput = {
   type: string
   commerceMode?: string | null
   specProductType?: string | null
-  priceUnit?: string | null
+  priceType?: string | null
+  priceMin: number
+  priceMax?: number | null
 }
 
-const FLOW_TEMPLATES: Record<ListingActionKind, Omit<ListingFlowConfig, 'isUnavailable' | 'unavailableLabel'>> = {
+const FLOW_TEMPLATES: Record<ListingActionKind, Omit<ListingFlowConfig, 'isUnavailable' | 'unavailableLabel' | 'confirmPrice'>> = {
   product: {
     kind: 'product',
     primaryLabel: 'Order Now',
@@ -80,7 +83,6 @@ const FLOW_TEMPLATES: Record<ListingActionKind, Omit<ListingFlowConfig, 'isUnava
 
 export function resolveListingActionKind(input: FlowInput): ListingActionKind {
   const specType = input.specProductType?.toLowerCase() ?? ''
-  const unit = input.priceUnit?.toLowerCase() ?? ''
 
   if (
     input.status === 'RENT' ||
@@ -90,20 +92,18 @@ export function resolveListingActionKind(input: FlowInput): ListingActionKind {
     return 'rent'
   }
 
+  if (specType === 'property' || specType === 'project' || input.commerceMode === 'INSTALLMENT') return 'property'
+  if (specType === 'service') return 'service'
+
   if (
     input.type === 'PHYSICAL' ||
     input.type === 'DIGITAL' ||
     input.commerceMode === 'PHYSICAL' ||
     input.commerceMode === 'DIGITAL' ||
     specType === 'physical' ||
-    specType === 'digital' ||
-    (specType === 'service' && Boolean(unit) && unit !== 'month')
+    specType === 'digital'
   ) {
     return 'product'
-  }
-
-  if (specType === 'service') {
-    return 'service'
   }
 
   return 'property'
@@ -112,6 +112,11 @@ export function resolveListingActionKind(input: FlowInput): ListingActionKind {
 export function getListingFlowConfig(input: FlowInput): ListingFlowConfig {
   const kind = resolveListingActionKind(input)
   const base = FLOW_TEMPLATES[kind]
+  const confirmPrice = kind === 'product' && (
+    input.priceMin <= 0 || input.priceType === 'contact_for_price' ||
+    input.priceType === 'starting_from' || (input.priceMax ?? 0) > input.priceMin ||
+    input.type === 'DIGITAL' || input.commerceMode === 'DIGITAL' || input.specProductType === 'digital'
+  )
   const isUnavailable = input.status === 'SOLD' || input.status === 'RENTED'
   const unavailableLabel =
     input.status === 'SOLD'
@@ -120,18 +125,26 @@ export function getListingFlowConfig(input: FlowInput): ListingFlowConfig {
         ? 'Currently Rented'
         : null
 
-  if (kind === 'property' && input.commerceMode === 'INSTALLMENT') {
-    return {
-      ...base,
-      primaryLabel: 'Book on Installment',
-      isUnavailable,
-      unavailableLabel,
-    }
-  }
-
   return {
     ...base,
+    ...(kind === 'property' && input.commerceMode === 'INSTALLMENT' ? { primaryLabel: 'Book on Installment' } : {}),
+    ...(confirmPrice ? {
+      paymentTitle: 'Price confirmation after order',
+      paymentSubtitle: 'এখনই অনলাইনে অর্ডার দিন। আমাদের টিম আপনার সঙ্গে দাম ও পেমেন্টের পদ্ধতি নিশ্চিত করবে। এখন কোনো টাকা দিতে হবে না।',
+      modalTitle: 'Place your order',
+      successTitle: 'Order received · Price confirmation pending',
+    } : {}),
+    confirmPrice,
     isUnavailable,
     unavailableLabel,
   }
+}
+
+export function listingFlowFor(item: Omit<FlowInput, 'specProductType' | 'priceType'> & { dynamicSpecs?: unknown }) {
+  const specs = item.dynamicSpecs as Record<string, unknown> | null
+  return getListingFlowConfig({
+    ...item,
+    specProductType: typeof specs?.productType === 'string' ? specs.productType : null,
+    priceType: typeof specs?.priceType === 'string' ? specs.priceType : null,
+  })
 }

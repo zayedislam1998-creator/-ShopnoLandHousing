@@ -1,4 +1,5 @@
 "use client";
+import { BRAND_LOGO_URL } from '@/lib/brand-media'
 import type { GadgetContent, GadgetExtraData } from "@/components/gadgets/types";
 import Link from "next/link";
 import Slider from "react-slick";
@@ -90,7 +91,7 @@ export default function Testimonial2({
                       <div className="man-images-text">
                         <div className="mans-img">
                           <img
-                            src={item.avatarUrl || "/uploads/logo/a2ddcf21-4307-4793-bdc1-e96b995bb547-shopno-land-logo.jpg"}
+                            src={item.avatarUrl || BRAND_LOGO_URL}
                             alt={item.clientName}
                           />
                         </div>

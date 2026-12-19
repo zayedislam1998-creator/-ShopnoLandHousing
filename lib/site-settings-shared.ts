@@ -1,5 +1,6 @@
 import { BRAND_BANNER_1, BRAND_BANNER_2, BRAND_BANNER_3, BRAND_LOGO_URL } from './brand-media'
 import { DEFAULT_NAVIGATION_CONFIG, type NavigationConfig } from './menus'
+import { defaultHeaderLogo, type HeaderLogo } from './header-logo'
 
 export type ContactConfig = {
   secondaryPhone?: string
@@ -39,6 +40,7 @@ export type SeoMetaConfig = {
 }
 
 export type PublicSiteSettings = {
+  headerLogo: HeaderLogo
   siteName: string
   tagline: string
   logoUrl: string
@@ -60,33 +62,34 @@ export type PublicSiteSettings = {
 }
 
 export const DEFAULT_SITE_SETTINGS: PublicSiteSettings = {
-  siteName: 'Shopno Land Housing',
-  tagline: 'স্বপ্ন ল্যান্ড হাউজিং — Real Estate, AAC Blocks, Hospitality, Hostel & Healthcare',
+  headerLogo: defaultHeaderLogo,
+  siteName: 'Shopno Green City Ltd.',
+  tagline: 'স্বপ্ন গ্রীন সিটি লিমিটেড — Real Estate, AAC Blocks, Hospitality, Hostel & Healthcare',
   logoUrl: BRAND_LOGO_URL,
   logoLightUrl: BRAND_LOGO_URL,
   faviconUrl: BRAND_LOGO_URL,
   phone: '01639-725217',
   email: 'shopnoland17@gmail.com',
-  address: 'এফ আর এম শপিং কমপ্লেক্স, ক্যাপসুলের দক্ষিণ পাশ (আন্ডার গ্রাউন্ড), টাঙ্গাইল।',
+  address: 'মমতা কমপ্লেক্স, ক্লাব রোড, টাঙ্গাইল',
   currencyCode: 'BDT',
   currencySign: '৳',
   headerStyle: 4,
   footerStyle: 4,
   footerText:
-    'স্বপ্ন ল্যান্ড হাউজিং (Shopno Land Housing) — টাঙ্গাইলভিত্তিক একটি আস্থাভাজন বহুমুখী ব্যবসায়িক উদ্যোগ: নির্মাণসামগ্রী (AAC ব্লক), রিয়েল এস্টেট ও হাউজিং, হোটেল ও রেস্টুরেন্ট, ছাত্রাবাস এবং স্বাস্থ্যসেবা।',
+    'স্বপ্ন গ্রীন সিটি লিমিটেড (Shopno Green City Ltd.) — টাঙ্গাইলভিত্তিক একটি আস্থাভাজন বহুমুখী ব্যবসায়িক উদ্যোগ: নির্মাণসামগ্রী (AAC ব্লক), রিয়েল এস্টেট ও হাউজিং, হোটেল ও রেস্টুরেন্ট, ছাত্রাবাস এবং স্বাস্থ্যসেবা।',
   contactConfig: {
-    secondaryPhone: '01628-982555',
+    secondaryPhone: '',
     salesEmail: 'shopnoland17@gmail.com',
     websiteUrl: 'shopnolandhousing.com',
-    googleMapUrl: 'https://maps.google.com/?q=Tangail,Bangladesh',
+    googleMapUrl: 'https://maps.google.com/?q=Mamata+Complex,Club+Road,Tangail,Bangladesh',
     googleMapEmbedUrl:
-      'https://maps.google.com/maps?q=Tangail,Bangladesh&t=&z=13&ie=UTF8&iwloc=&output=embed',
+      'https://maps.google.com/maps?q=Mamata+Complex,Club+Road,Tangail,Bangladesh&t=&z=13&ie=UTF8&iwloc=&output=embed',
   },
   aboutConfig: {
-    eyebrow: 'About Shopno Land Housing',
-    heading: 'স্বপ্ন ল্যান্ড হাউজিং — আস্থা, সততা ও স্বচ্ছতায় গড়া বহুমুখী উদ্যোগ',
+    eyebrow: 'About Shopno Green City Ltd.',
+    heading: 'স্বপ্ন গ্রীন সিটি লিমিটেড — আস্থা, সততা ও স্বচ্ছতায় গড়া বহুমুখী উদ্যোগ',
     description:
-      'স্বপ্ন ল্যান্ড হাউজিং (Shopno Land Housing) একটি আস্থা, সততা ও স্বচ্ছতার ভিত্তিতে পরিচালিত বহুমুখী ব্যবসায়িক ও আবাসন উদ্যোগ। নির্মাণসামগ্রী (AAC ব্লক), আবাসিক জমি ও মডেল হাউজিং, হোটেল ও রেস্টুরেন্ট, নিরাপদ ছাত্রাবাস এবং আধুনিক স্বাস্থ্যসেবা ও ডায়াগনস্টিক সেন্টারের মাধ্যমে মানসম্মত সেবা প্রদান আমাদের মূল লক্ষ্য।',
+      'স্বপ্ন গ্রীন সিটি লিমিটেড (Shopno Green City Ltd.) একটি আস্থা, সততা ও স্বচ্ছতার ভিত্তিতে পরিচালিত বহুমুখী ব্যবসায়িক ও আবাসন উদ্যোগ। নির্মাণসামগ্রী (AAC ব্লক), আবাসিক জমি ও মডেল হাউজিং, হোটেল ও রেস্টুরেন্ট, নিরাপদ ছাত্রাবাস এবং আধুনিক স্বাস্থ্যসেবা ও ডায়াগনস্টিক সেন্টারের মাধ্যমে মানসম্মত সেবা প্রদান আমাদের মূল লক্ষ্য।',
     mission:
       'নির্মাণসামগ্রী, আবাসন, আতিথেয়তা, শিক্ষার্থী আবাসন ও স্বাস্থ্যসেবায় স্বচ্ছ লেনদেন, ন্যায্য মূল্য এবং মানসম্মত সেবা নিশ্চিত করা।',
     vision:
@@ -107,9 +110,9 @@ export const DEFAULT_SITE_SETTINGS: PublicSiteSettings = {
     linkedin: 'https://linkedin.com',
   },
   seoMeta: {
-    title: 'Shopno Land Housing | স্বপ্ন ল্যান্ড হাউজিং — Multi-Business Enterprise',
+    title: 'Shopno Green City Ltd. | স্বপ্ন গ্রীন সিটি লিমিটেড — Multi-Business Enterprise',
     description:
-      'স্বপ্ন ল্যান্ড হাউজিং (Shopno Land Housing) — AAC ব্লক নির্মাণসামগ্রী, আবাসিক জমি ও মডেল হাউজিং, হোটেল ও রেস্টুরেন্ট, ছাত্রাবাস এবং ক্লিনিক ও ডায়াগনস্টিক সেবা।',
+      'স্বপ্ন গ্রীন সিটি লিমিটেড (Shopno Green City Ltd.) — AAC ব্লক নির্মাণসামগ্রী, আবাসিক জমি ও মডেল হাউজিং, হোটেল ও রেস্টুরেন্ট, ছাত্রাবাস এবং ক্লিনিক ও ডায়াগনস্টিক সেবা।',
     ogImage: BRAND_BANNER_1,
   },
   navigation: DEFAULT_NAVIGATION_CONFIG,

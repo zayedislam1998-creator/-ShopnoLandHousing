@@ -51,7 +51,7 @@ export async function PATCH(request: Request, { params }: RouteContext<'/api/adm
         title: status === 'APPROVED' ? 'Identity Verified!' : 'KYC Needs Changes',
         message:
           status === 'APPROVED'
-            ? 'Your ShopnoLand identity verification has been approved.'
+            ? 'Your Shopno Green City Ltd. identity verification has been approved.'
             : reason || 'Please review the feedback and resubmit your NID details.',
         href: '/account?tab=profile',
         entityType: 'KycApplication',

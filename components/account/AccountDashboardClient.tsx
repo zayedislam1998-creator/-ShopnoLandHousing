@@ -472,7 +472,7 @@ function MemberWorkspace({ authStatus }: { authStatus: 'loading' | 'unauthentica
       <div className="portal-shell py-5">
         <div className="container text-center py-5">
           <div className="spinner-border text-primary mb-3" role="status" />
-          <p className="text-muted mb-0">Loading your ShopnoLand portal...</p>
+          <p className="text-muted mb-0">Loading your Shopno Green City Ltd. portal...</p>
         </div>
       </div>
     )
@@ -603,7 +603,7 @@ function MemberWorkspace({ authStatus }: { authStatus: 'loading' | 'unauthentica
             </span>
             <span className="min-w-0">
               <span className="d-block fw-bold text-truncate" style={{ fontSize: 15, lineHeight: 1.2 }}>
-                {settings.siteName || 'ShopnoLand'}
+                {settings.siteName || 'Shopno Green City Ltd.'}
               </span>
               <span className="d-block text-white-50" style={{ fontSize: 11 }}>
                 {profile?.role === 'VENDOR' ? 'Business Panel' : 'Customer Panel'}
@@ -868,7 +868,7 @@ function MemberWorkspace({ authStatus }: { authStatus: 'loading' | 'unauthentica
                   </h2>
                   <p className="mb-0 text-white-50 small">
                     {profile?.role === 'VENDOR'
-                      ? 'Manage your listings, track customer inquiries & COD orders, upload media, and monitor earnings.'
+                      ? 'Manage your listings, track customer inquiries & orders, upload media, and monitor earnings.'
                       : 'Track your orders, property bookings, saved wishlist, listings, and referral earnings in one dashboard.'}
                   </p>
                 </div>
@@ -1516,7 +1516,7 @@ function MemberWorkspace({ authStatus }: { authStatus: 'loading' | 'unauthentica
                   <Building2 size={32} className="text-muted mb-2" />
                   <p className="fw-semibold mb-1">You haven&apos;t submitted any properties yet</p>
                   <p className="text-muted small mb-0">
-                    Click &ldquo;Add New Listing&rdquo; above to list your flat, house, or plot on ShopnoLand.
+                    Click &ldquo;Add New Listing&rdquo; above to list your flat, house, or plot on Shopno Green City Ltd.
                   </p>
                 </div>
               ) : (

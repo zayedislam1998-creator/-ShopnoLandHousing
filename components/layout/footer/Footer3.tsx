@@ -1,4 +1,5 @@
 "use client";
+import { BRAND_LOGO_URL } from '@/lib/brand-media'
 import SiteLogo from "@/components/common/SiteLogo";
 import { useSiteSettings } from "@/components/common/SiteSettingsProvider";
 import FooterMenuColumn from "./FooterMenuColumn";
@@ -10,14 +11,14 @@ export default function Footer3() {
         <>
             <div>
                 <div className="footer-top-section">
-                    <img src="/uploads/logo/a2ddcf21-4307-4793-bdc1-e96b995bb547-shopno-land-logo.jpg" alt={settings.siteName} className="elements5" />
+                    <img src={settings.logoUrl || BRAND_LOGO_URL} alt={settings.siteName} className="elements5" />
                     <div className="container">
                         <div className="row">
                             <div className="col-lg-12">
                                 <div className="footer-top-area">
                                     <div className="img1">
                                         <Link href="/">
-                                            <SiteLogo light maxHeight={48} />
+                                            <SiteLogo light maxHeight={80} />
                                         </Link>
                                     </div>
                                     <div className="pera">

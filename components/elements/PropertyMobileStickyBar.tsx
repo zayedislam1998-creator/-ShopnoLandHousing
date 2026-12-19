@@ -29,8 +29,8 @@ export default function PropertyMobileStickyBar({
             Asking Price
           </div>
           <div
-            className="fw-bold text-dark text-truncate"
-            style={{ fontSize: 15, lineHeight: 1.25 }}
+            className="fw-bold text-dark text-wrap"
+            style={{ fontSize: 14, lineHeight: 1.25 }}
           >
             {priceText}
           </div>
@@ -39,7 +39,7 @@ export default function PropertyMobileStickyBar({
         <div className="d-flex align-items-center gap-2 flex-shrink-0">
           <a
             href={phoneHref}
-            className="btn btn-sm fw-semibold text-white px-3"
+            className="btn btn-sm fw-semibold text-white px-2"
             style={{ background: '#0f2928', borderRadius: 10, minHeight: 40, display: 'inline-flex', alignItems: 'center' }}
           >
             <i className="fa-solid fa-phone me-1" />
@@ -48,7 +48,7 @@ export default function PropertyMobileStickyBar({
           <button
             type="button"
             onClick={handleAction}
-            className="btn btn-sm fw-semibold text-white px-3"
+            className="btn btn-sm fw-semibold text-white px-2"
             style={{ background: '#ff5a1f', borderRadius: 10, minHeight: 40 }}
           >
             {actionLabel}

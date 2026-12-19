@@ -15,7 +15,7 @@ export default function Footer4() {
                     <div className="row">
                         <div className="col-lg-3 col-md-6">
                             <div className="footer-logoarea">
-                                <SiteLogo maxHeight={48} />
+                                <SiteLogo maxHeight={80} />
                                 <div className="space24" />
                                 <p>{settings.footerText}</p>
                                 <div className="space24" />

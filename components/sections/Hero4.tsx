@@ -91,7 +91,7 @@ export default function Hero4({ content, extraData }: { content?: GadgetContent;
               <SwiperSlide key={`${imgUrl}-${idx}`}>
                 <img
                   src={imgUrl}
-                  alt={content?.heading ? `${content.heading} - Slide ${idx + 1}` : `Shopno Land Housing Banner ${idx + 1}`}
+                  alt={content?.heading ? `${content.heading} - Slide ${idx + 1}` : `Shopno Green City Ltd. Banner ${idx + 1}`}
                   className="hero4-hd-slide-img"
                   style={slideImgStyle}
                   loading={idx === 0 ? 'eager' : 'lazy'}

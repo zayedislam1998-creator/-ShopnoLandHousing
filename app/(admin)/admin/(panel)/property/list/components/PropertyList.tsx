@@ -1,7 +1,8 @@
 'use client'
 
+import styles from './PropertyList.module.css'
 import InlinePropertyEditor from '../../components/InlinePropertyEditor'
-import { formatProductPrice, getProductCardHighlights } from '@/lib/product-display'
+import { formatProductPrice, getProductCardHighlights, productName } from '@/lib/product-display'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Fragment, useState, useTransition } from 'react'
@@ -86,14 +87,14 @@ export default function PropertyListClient({ items, stats, query, statusFilter, 
           { label: 'For Rent', value: stats.forRent, color: 'info', icon: 'ri:key-2-line' },
           { label: 'Featured', value: stats.featured, color: 'warning', icon: 'ri:star-line' },
         ].map((stat) => (
-          <Col key={stat.label} sm={6} xl={3}>
+          <Col key={stat.label} xs={6} xl={3}>
             <Card className="mb-0">
               <CardBody className="d-flex align-items-center justify-content-between py-3">
                 <div>
                   <div className="text-muted fs-13">{stat.label}</div>
                   <h3 className="mb-0 mt-1">{stat.value}</h3>
                 </div>
-                <div className={`avatar-md rounded bg-${stat.color}-subtle text-${stat.color} d-flex align-items-center justify-content-center`}>
+                <div className={`avatar-md d-none d-md-flex rounded bg-${stat.color}-subtle text-${stat.color} align-items-center justify-content-center`}>
                   <IconifyIcon icon={stat.icon} width={24} height={24} />
                 </div>
               </CardBody>
@@ -104,7 +105,7 @@ export default function PropertyListClient({ items, stats, query, statusFilter, 
 
       <Card>
         <CardHeader className="d-flex flex-wrap justify-content-between align-items-center gap-2">
-          <div className="d-flex flex-wrap align-items-center gap-2">
+          <div className="d-flex flex-wrap align-items-center gap-2 mw-100">
             <Form
               onSubmit={(e) => {
                 e.preventDefault()
@@ -162,8 +163,8 @@ export default function PropertyListClient({ items, stats, query, statusFilter, 
           </Link>
         </CardHeader>
 
-        <div className="table-responsive">
-          <table className="table align-middle text-nowrap table-hover mb-0">
+        <div className={styles.inventory}>
+          <table className="table align-middle table-hover mb-0">
             <thead className="bg-light-subtle">
               <tr>
                 <th>Property</th>
@@ -186,18 +187,18 @@ export default function PropertyListClient({ items, stats, query, statusFilter, 
               ) : (
                 displayItems.map((item) => (
                   <Fragment key={item.id}>
-                  <tr>
-                    <td>
+                  <tr className={styles.entry}>
+                    <td data-field="Property">
                       <div className="d-flex align-items-center gap-2">
                         <img
                           src={item.coverImage}
                           alt={item.title}
-                          style={{ width: 48, height: 38, objectFit: 'cover' }}
+                          style={{ width: 50, height: 50, objectFit: 'contain', flexShrink: 0 }}
                           className="rounded border"
                         />
                         <div>
                           <div className="fw-semibold text-dark">
-                            <Link href={'/admin/property/details?id=' + item.id} className="link-dark text-decoration-underline">{item.title}</Link>
+                            <Link href={'/admin/property/details?id=' + item.id} className="link-dark text-decoration-underline" title={item.title}>{productName(item.title)}</Link>
                             {item.submittedBy ? (
                               <Badge bg="warning" text="dark" className="ms-2 fs-11">
                                 Submitted by {item.submittedBy.name}
@@ -210,22 +211,22 @@ export default function PropertyListClient({ items, stats, query, statusFilter, 
                         </div>
                       </div>
                     </td>
-                    <td>
-                      <span className="badge bg-primary-subtle text-primary fw-medium px-2 py-1">{item.typeLabel}</span>
+                    <td data-field="Type">
+                      <span className="badge bg-primary-subtle text-primary fw-medium px-2 py-1">{item.dynamicSpecs?.productType === 'physical' ? 'Product' : item.dynamicSpecs?.productType === 'service' ? 'Service' : item.typeLabel}</span>
                     </td>
-                    <td>
+                    <td data-field="Status">
                       <Badge bg={item.status === 'RENT' ? 'info' : item.status === 'SALE' ? 'success' : 'secondary'}>
                         {item.statusLabel}
                       </Badge>
                     </td>
-                    <td>
+                    <td data-field="Location">
                       <div>{item.city}</div>
-                      <div className="text-muted fs-11 text-truncate" style={{ maxWidth: 180 }}>
+                      <div className="text-muted fs-11">
                         {item.address}
                       </div>
                     </td>
-                    <td className="fw-semibold">{formatProductPrice(item, currencySign)}</td>
-                    <td>
+                    <td data-field="Price" className="fw-semibold">{formatProductPrice(item, currencySign)}</td>
+                    <td data-field="Featured">
                       <Form.Check
                         type="switch"
                         disabled={!!saving || pendingNavigation}
@@ -234,7 +235,7 @@ export default function PropertyListClient({ items, stats, query, statusFilter, 
                         onChange={() => handleToggle(item, 'isFeatured')}
                       />
                     </td>
-                    <td>
+                    <td data-field="Published">
                       <Form.Check
                         type="switch"
                         disabled={!!saving || pendingNavigation}
@@ -243,8 +244,8 @@ export default function PropertyListClient({ items, stats, query, statusFilter, 
                         onChange={() => handleToggle(item, 'isPublished')}
                       />
                     </td>
-                    <td>
-                      <div className="d-flex gap-1">
+                    <td data-field="Actions">
+                      <div className="d-flex gap-1 flex-wrap">
                         <a
                           href={item.isPublished ? `/properties/${item.slug}` : `/admin/property/details?id=${item.id}`}
                           target="_blank"
@@ -258,7 +259,7 @@ export default function PropertyListClient({ items, stats, query, statusFilter, 
                           size="sm"
                           variant={editingId === item.id ? 'primary' : 'soft-primary'}
                           onClick={() => setEditingId((prev) => (prev === item.id ? null : item.id))}
-                          title="Edit inline"
+                          aria-label={'Edit ' + item.title} aria-expanded={editingId === item.id} title="Quick edit"
                         >
                           <IconifyIcon icon="ri:edit-line" />
                         </Button>
@@ -267,7 +268,7 @@ export default function PropertyListClient({ items, stats, query, statusFilter, 
                           variant="soft-danger"
                           onClick={() => handleDelete(item)}
                           disabled={!!saving || pendingNavigation}
-                          title="Delete"
+                          aria-label={'Delete ' + item.title} title="Delete"
                         >
                           <IconifyIcon icon="ri:delete-bin-line" />
                         </Button>
@@ -291,7 +292,7 @@ export default function PropertyListClient({ items, stats, query, statusFilter, 
             </tbody>
           </table>
         </div>
-        <nav className="d-flex align-items-center gap-2 p-3">
+        <nav className="d-flex flex-wrap align-items-center gap-2 p-3">
           <Button size="sm" variant="light" disabled={page<=1} onClick={()=>navigate(query,statusFilter,pendingOnly,page-1)}>Previous</Button>
           <span>Page {page}</span>
           <Button size="sm" variant="light" disabled={!hasNext} onClick={()=>navigate(query,statusFilter,pendingOnly,page+1)}>Next</Button>

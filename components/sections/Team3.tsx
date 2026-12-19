@@ -1,3 +1,4 @@
+import { BRAND_LOGO_URL } from '@/lib/brand-media'
 import type { GadgetContent, GadgetExtraData } from "@/components/gadgets/types";
 import Link from "next/link";
 
@@ -21,7 +22,7 @@ export default function Team3({
               </h5>
               <div className="space20" />
               <h2 className="text-anime-style-3">
-                {content?.heading || "Experts Behind ShopnoLand"}
+                {content?.heading || "Experts Behind Shopno Green City Ltd."}
               </h2>
             </div>
           </div>
@@ -39,7 +40,7 @@ export default function Team3({
               <div className="team3-boxarea">
                 <div className="img1 image-anime">
                   <img
-                    src={member.photoUrl || "/uploads/logo/a2ddcf21-4307-4793-bdc1-e96b995bb547-shopno-land-logo.jpg"}
+                    src={member.photoUrl || BRAND_LOGO_URL}
                     alt={member.name}
                   />
                 </div>

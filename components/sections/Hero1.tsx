@@ -43,17 +43,17 @@ const settings = {
 
 const DEFAULT_SLIDES = [
 	{
-		subtitle: 'স্বপ্ন ল্যান্ড হাউজিং | Shopno Land Housing',
+		subtitle: 'স্বপ্ন গ্রীন সিটি লিমিটেড | Shopno Green City Ltd.',
 		title: 'Trusted Construction, Housing & Services',
 		btn1Text: 'Explore Our Catalog',
 	},
 	{
-		subtitle: 'স্বপ্ন ল্যান্ড হাউজিং | Shopno Land Housing',
+		subtitle: 'স্বপ্ন গ্রীন সিটি লিমিটেড | Shopno Green City Ltd.',
 		title: 'AAC Blocks, Housing & Hospitality',
 		btn1Text: 'View All Products',
 	},
 	{
-		subtitle: 'স্বপ্ন ল্যান্ড হাউজিং | Shopno Land Housing',
+		subtitle: 'স্বপ্ন গ্রীন সিটি লিমিটেড | Shopno Green City Ltd.',
 		title: 'Multi-Business Initiative in Tangail',
 		btn1Text: 'Explore Now',
 	},

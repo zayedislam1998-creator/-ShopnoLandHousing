@@ -3,7 +3,7 @@
 import { useSiteSettings } from '@/components/common/SiteSettingsProvider'
 import FavoriteToggleButton from '@/components/elements/FavoriteToggleButton'
 import type { Property } from '@/features/property/propertySlice'
-import { formatProductPrice, getProductCardHighlights } from '@/lib/product-display'
+import { formatProductPrice, getProductCardHighlights, listingLocation, productName } from '@/lib/product-display'
 import { PRODUCT_FALLBACK_IMAGE } from '@/lib/brand-media'
 import { ArrowUpRight, Bath, BedDouble, CheckCircle2, MapPin, Maximize2 } from 'lucide-react'
 import Link from 'next/link'
@@ -33,9 +33,8 @@ export default function PropertyCard({ property }: { property: Property }) {
     : '/properties'
 
   const categoryLabel = property.category?.parent?.name || property.category?.name || ''
-  const statusText = categoryLabel || property.statusLabel || property.status || 'For Sale'
-  const labelText = property.badgeLabel || property.label || (property.isFeatured ? 'Featured' : '')
-  const locationText = [property.address, property.city].filter(Boolean).join(', ')
+  const category = categoryLabel || property.badgeLabel || property.typeLabel || property.statusLabel
+  const locationText = listingLocation(property, settings.address)
   const priceText = formatProductPrice(property, currency)
   const highlights = getProductCardHighlights(property)
   const isResidential = Number(property.bedrooms ?? 0) > 0 || Number(property.bathrooms ?? 0) > 0
@@ -57,26 +56,20 @@ export default function PropertyCard({ property }: { property: Property }) {
           )}
         </Link>
 
-        <div className="property-card-badges">
-          {labelText ? (
-            <span className="property-badge-featured">{labelText}</span>
-          ) : null}
-          <span className="property-badge-status">{statusText}</span>
-        </div>
-
-        <div className="property-card-fav">
-          <FavoriteToggleButton propertyId={String(property.id)} />
-        </div>
       </div>
 
       <div className="property-card-body">
+        <div className="property-card-meta">
+          <span>{category}</span>
+          <FavoriteToggleButton propertyId={String(property.id)} />
+        </div>
         <h3 className="property-card-title">
-          <Link href={detailHref}>{property.title || property.keyword}</Link>
+          <Link href={detailHref}>{productName(property.title || property.keyword)}</Link>
         </h3>
 
         <p className="property-card-address">
           <MapPin size={14} aria-hidden="true" />
-          <span>{locationText || 'Tangail, Bangladesh'}</span>
+          <span>{locationText || 'Location not listed'}</span>
         </p>
 
         <div className="property-card-specs">

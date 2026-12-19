@@ -15,6 +15,6 @@ export default function SiteLogo({ light = false, maxHeight }: { light?: boolean
           if (image?.complete && !image.naturalWidth) setFailedSrc(src)
         }}
         onError={() => setFailedSrc(src)}
-        style={{ maxHeight, maxWidth: '100%', width: 'auto' }} />
+        style={{ maxHeight, maxWidth: '100%', width: 'auto', height: 'auto', objectFit: 'contain' }} />
     : <span>{siteName}</span>
 }

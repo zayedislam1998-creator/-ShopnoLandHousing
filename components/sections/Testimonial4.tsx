@@ -1,4 +1,5 @@
 "use client";
+import { BRAND_LOGO_URL } from '@/lib/brand-media'
 import type { GadgetContent, GadgetExtraData } from "@/components/gadgets/types";
 import Link from "next/link";
 import { useState } from "react";
@@ -91,7 +92,7 @@ export default function Testimonial4({
                       <SwiperSlide key={item.id}>
                         <div>
                           <img
-                            src={item.avatarUrl || "/uploads/logo/a2ddcf21-4307-4793-bdc1-e96b995bb547-shopno-land-logo.jpg"}
+                            src={item.avatarUrl || BRAND_LOGO_URL}
                             alt={item.clientName}
                           />
                         </div>
@@ -124,7 +125,7 @@ export default function Testimonial4({
                         <div className="bottom">
                           <div className="info">
                             <img
-                              src={item.avatarUrl || "/uploads/logo/a2ddcf21-4307-4793-bdc1-e96b995bb547-shopno-land-logo.jpg"}
+                              src={item.avatarUrl || BRAND_LOGO_URL}
                               alt={item.clientName}
                             />
                             <div className="content">

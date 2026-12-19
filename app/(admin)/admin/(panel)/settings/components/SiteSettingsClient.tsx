@@ -37,7 +37,7 @@ export default function SiteSettingsClient({
     password: '',
     hasPassword: false,
     fromEmail: '',
-    fromName: 'ShopnoLand Housing',
+    fromName: 'Shopno Green City Ltd.',
   })
   const [smtpLoaded, setSmtpLoaded] = useState(false)
   const [smtpSaving, setSmtpSaving] = useState(false)
@@ -59,7 +59,7 @@ export default function SiteSettingsClient({
           password: '',
           hasPassword: Boolean(data.smtp.hasPassword),
           fromEmail: data.smtp.fromEmail ?? '',
-          fromName: data.smtp.fromName ?? 'ShopnoLand Housing',
+          fromName: data.smtp.fromName ?? 'Shopno Green City Ltd.',
         })
         setSmtpLoaded(true)
       })
@@ -822,7 +822,7 @@ export default function SiteSettingsClient({
                         <Form.Group>
                           <Form.Label>Sender Display Name</Form.Label>
                           <Form.Control
-                            placeholder="ShopnoLand Housing"
+                            placeholder="Shopno Green City Ltd."
                             value={smtpForm.fromName}
                             onChange={(e) => setSmtpForm({ ...smtpForm, fromName: e.target.value })}
                           />

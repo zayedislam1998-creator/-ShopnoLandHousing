@@ -251,6 +251,11 @@ export function buildPublicPropertyWhere(params?: PublicPropertyFilters): Prisma
     const q = params.q.trim()
     where.OR = [
       { title: { contains: q, mode: 'insensitive' } },
+      { nameBn: { contains: q, mode: 'insensitive' } },
+      { category: { isActive: true, isPublished: true, OR: [
+        { name: { contains: q, mode: 'insensitive' } },
+        { nameBn: { contains: q, mode: 'insensitive' } },
+      ] } },
       { address: { contains: q, mode: 'insensitive' } },
       { city: { contains: q, mode: 'insensitive' } },
       { area: { contains: q, mode: 'insensitive' } },

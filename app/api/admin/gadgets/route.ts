@@ -5,6 +5,7 @@ import { requireAdminUser } from '@/lib/auth'
 import { CACHE_TAGS, invalidateTags } from '@/lib/cache-tags'
 import { getRouteForPageSlug } from '@/lib/page-builder'
 import { prisma } from '@/lib/prisma'
+import { headerLogoKey, normalizeHeaderLogo } from '@/lib/header-logo'
 
 export async function GET(request: NextRequest) {
   try {
@@ -15,12 +16,13 @@ export async function GET(request: NextRequest) {
 
   const pageSlug = new URL(request.url).searchParams.get('pageSlug') || 'home'
 
-  const [gadgets, settings] = await Promise.all([
+  const [gadgets, settings, logo] = await Promise.all([
     prisma.pageGadget.findMany({ where: { pageSlug }, orderBy: { sortOrder: 'asc' } }),
     prisma.siteSettings.findUnique({ where: { id: 'default' } }),
+    prisma.pageGadget.findUnique({ where: { pageSlug_gadgetKey: headerLogoKey }, select: { content: true } }),
   ])
 
-  return NextResponse.json({ gadgets, settings })
+  return NextResponse.json({ gadgets, settings, headerLogo: normalizeHeaderLogo(logo?.content) })
 }
 
 export async function POST(request: NextRequest) {
@@ -115,7 +117,9 @@ export async function PUT(request: NextRequest) {
       content?: Record<string, unknown>
     }> = Array.isArray(body.gadgets) ? body.gadgets : body.id ? [body] : []
 
-    if (updates.length === 0 && typeof body.headerStyle !== 'number' && typeof body.footerStyle !== 'number') {
+    const logo = body.headerLogo && typeof body.headerLogo === 'object' && !Array.isArray(body.headerLogo)
+      ? normalizeHeaderLogo(body.headerLogo) : null
+    if (!logo && updates.length === 0 && typeof body.headerStyle !== 'number' && typeof body.footerStyle !== 'number') {
       return NextResponse.json({ error: 'No gadget updates provided' }, { status: 400 })
     }
 
@@ -157,6 +161,13 @@ export async function PUT(request: NextRequest) {
       })
     }
 
+    if (logo) {
+      await prisma.pageGadget.upsert({
+        where: { pageSlug_gadgetKey: headerLogoKey },
+        update: { content: logo },
+        create: { ...headerLogoKey, title: 'Header Logo', content: logo },
+      })
+    }
     invalidateTags(CACHE_TAGS.gadgets, CACHE_TAGS.siteSettings)
     revalidatePath('/', 'layout')
     revalidatePath(getRouteForPageSlug(pageSlug))

@@ -11,15 +11,15 @@ export default function ContactSection({ content }: { content?: GadgetContent })
   const contact = settings.contactConfig || {};
   const socials = settings.socialLinks || {};
   const primaryPhone = settings.phone || DEFAULT_SITE_SETTINGS.phone;
-  const secondaryPhone = contact.secondaryPhone || DEFAULT_SITE_SETTINGS.contactConfig.secondaryPhone || primaryPhone;
+  const secondaryPhone = contact.secondaryPhone?.trim();
   const primaryEmail = settings.email || DEFAULT_SITE_SETTINGS.email;
   const salesEmail = contact.salesEmail || primaryEmail;
   const address = settings.address || DEFAULT_SITE_SETTINGS.address;
-  const mapUrl = contact.googleMapUrl || DEFAULT_SITE_SETTINGS.contactConfig.googleMapUrl || "https://maps.google.com/?q=Tangail,Bangladesh";
+  const mapUrl = contact.googleMapUrl || DEFAULT_SITE_SETTINGS.contactConfig.googleMapUrl || "https://maps.google.com/?q=Mamata+Complex,Club+Road,Tangail,Bangladesh";
   const mapEmbedUrl =
     contact.googleMapEmbedUrl ||
     DEFAULT_SITE_SETTINGS.contactConfig.googleMapEmbedUrl ||
-    "https://maps.google.com/maps?q=Tangail,Bangladesh&t=&z=13&ie=UTF8&iwloc=&output=embed";
+    "https://maps.google.com/maps?q=Mamata+Complex,Club+Road,Tangail,Bangladesh&t=&z=13&ie=UTF8&iwloc=&output=embed";
 
   return (
     <>
@@ -128,9 +128,13 @@ export default function ContactSection({ content }: { content?: GadgetContent })
                   Sales &amp; Advisory <br />
                   {salesEmail}
                 </Link>
-                <div className="space24" />
-                <p>Hotline Number</p>
-                <Link href={`tel:${secondaryPhone}`}>{secondaryPhone}</Link>
+                {secondaryPhone && secondaryPhone !== primaryPhone && (
+                  <>
+                    <div className="space24" />
+                    <p>Hotline Number</p>
+                    <Link href={`tel:${secondaryPhone}`}>{secondaryPhone}</Link>
+                  </>
+                )}
               </div>
             </div>
             <div className="col-lg-4 col-md-6">

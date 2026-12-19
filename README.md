@@ -37,7 +37,7 @@ Next.js 16.4.6 · React 19.3.1 · NextAuth 4.24.15 · Prisma 6.19.3 · TypeScrip
 
 14 site pages · 34 staff and sign-in pages · 50 route handlers · 33 redirect paths
 
-`postgresql` · 50 models · 9 migrations · Roles `ADMIN`, `AGENT`, `VENDOR`, `CUSTOMER`
+`postgresql` · 50 models · 10 migrations · Roles `ADMIN`, `AGENT`, `VENDOR`, `CUSTOMER`
 
 **Site and accounts**
 
@@ -138,6 +138,7 @@ Next.js 16.4.6 · React 19.3.1 · NextAuth 4.24.15 · Prisma 6.19.3 · TypeScrip
 - [20261214000100_persistent_notifications](prisma/migrations/20261214000100_persistent_notifications/migration.sql)
 - [20261214000200_server_config](prisma/migrations/20261214000200_server_config/migration.sql)
 - [20261214000300_performance_indexes](prisma/migrations/20261214000300_performance_indexes/migration.sql)
+- [20261219000100_site_name_default](prisma/migrations/20261219000100_site_name_default/migration.sql)
 
 </details>
 <!-- context:end -->

@@ -5,7 +5,7 @@ import type { GadgetContent, GadgetExtraData } from '@/components/gadgets/types'
 const DEFAULT_HIGHLIGHTS = [
 	{
 		title: 'Tangail Corporate Office',
-		description: 'এফ আর এম শপিং কমপ্লেক্স, ক্যাপসুলের দক্ষিণ পাশ (আন্ডার গ্রাউন্ড), টাঙ্গাইল — central hub for housing, AAC blocks, hospitality, and client support.',
+		description: 'মমতা কমপ্লেক্স, ক্লাব রোড, টাঙ্গাইল — central hub for housing, AAC blocks, hospitality, and client support.',
 	},
 	{
 		title: 'Construction & Land Projects',
@@ -17,7 +17,7 @@ const DEFAULT_HIGHLIGHTS = [
 	},
 	{
 		title: 'Healthcare & Diagnostic Services',
-		description: 'Modern diagnostic checkup, medical specialist clinic, and pharmacy support under Shopno Land Housing.',
+		description: 'Modern diagnostic checkup, medical specialist clinic, and pharmacy support under Shopno Green City Ltd.',
 	},
 ]
 

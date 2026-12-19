@@ -1,4 +1,5 @@
 "use client";
+import { BRAND_LOGO_URL } from '@/lib/brand-media'
 import { useSiteSettings } from "@/components/common/SiteSettingsProvider";
 import type { GadgetContent, GadgetExtraData } from "@/components/gadgets/types";
 import { Autoplay, Navigation, Pagination } from "swiper/modules";
@@ -78,7 +79,7 @@ export default function Testimonial3({
                     <div className="auhtor-area">
                       <div className="img1">
                         <img
-                          src={item.avatarUrl || "/uploads/logo/a2ddcf21-4307-4793-bdc1-e96b995bb547-shopno-land-logo.jpg"}
+                          src={item.avatarUrl || BRAND_LOGO_URL}
                           alt={item.clientName}
                         />
                       </div>

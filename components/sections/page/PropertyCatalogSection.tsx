@@ -5,7 +5,7 @@ import FavoriteToggleButton from "@/components/elements/FavoriteToggleButton";
 import PropertyCard from "@/components/elements/PropertyCard";
 import type { GadgetContent, GadgetExtraData } from "@/components/gadgets/types";
 import { PRODUCT_FALLBACK_IMAGE } from "@/lib/brand-media";
-import { formatProductPrice, getProductCardHighlights } from "@/lib/product-display";
+import { formatProductPrice, getProductCardHighlights, listingLocation, productName } from "@/lib/product-display";
 import type { PropertyDTO } from "@/lib/properties";
 import { DEFAULT_SITE_SETTINGS } from "@/lib/site-settings-shared";
 import { ArrowLeft, ArrowRight, Filter, MapPin, RotateCcw, Search } from "lucide-react";
@@ -56,7 +56,7 @@ export default function PropertyCatalogSection({
     const priceLabel = formatProductPrice(property, currency);
     const highlights = getProductCardHighlights(property);
     const categoryLabel = property.category?.parent?.name || property.category?.name || property.typeLabel;
-    const badge = property.badgeLabel || property.label;
+
 
     return (
       <div className="col-12" key={property.id}>
@@ -77,19 +77,19 @@ export default function PropertyCatalogSection({
               <div>
                 <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
                   <div className="d-flex flex-wrap gap-1">
-                    {badge && <span className="badge text-bg-dark">{badge}</span>}
+
                     <span className="badge text-bg-warning">{categoryLabel}</span>
                     <span className="badge bg-light text-dark border">{property.statusLabel}</span>
                   </div>
                   <FavoriteToggleButton propertyId={property.id} />
                 </div>
                 <Link href={href} className="h5 fw-bold text-dark text-decoration-none d-block mb-1">
-                  {property.title}
+                  {productName(property.title)}
                 </Link>
                 <p className="text-muted small d-flex align-items-center gap-1 mb-2">
                   <MapPin size={14} className="text-primary flex-shrink-0" />
                   <span>
-                    {property.address}, {property.city}
+                    {listingLocation(property, settings.address)}
                   </span>
                 </p>
                 <div className="d-flex flex-wrap gap-2 mb-3">

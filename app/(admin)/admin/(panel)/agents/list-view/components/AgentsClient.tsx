@@ -1,4 +1,5 @@
 'use client'
+import { BRAND_LOGO_URL } from '@/lib/brand-media'
 
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -83,7 +84,7 @@ export default function AgentsClient({ items }: { items: AgentRow[] }) {
                   <td>
                     <div className="d-flex align-items-center gap-2">
                       <img
-                        src={item.photoUrl || '/uploads/logo/a2ddcf21-4307-4793-bdc1-e96b995bb547-shopno-land-logo.jpg'}
+                        src={item.photoUrl || BRAND_LOGO_URL}
                         alt={item.name}
                         className="rounded-circle border"
                         style={{ width: 42, height: 42, objectFit: 'cover' }}

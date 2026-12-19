@@ -1,3 +1,4 @@
+import { BRAND_LOGO_URL } from '@/lib/brand-media'
 import PageTitle from '@admin/components/PageTitle'
 import { prisma } from '@/lib/prisma'
 import type { Metadata } from 'next'
@@ -49,7 +50,7 @@ export default async function AgentGridViewPage() {
                 <CardBody className="d-flex flex-column">
                   <div className="d-flex align-items-center gap-3 mb-3">
                     <img
-                      src={agent.photoUrl || '/uploads/logo/a2ddcf21-4307-4793-bdc1-e96b995bb547-shopno-land-logo.jpg'}
+                      src={agent.photoUrl || BRAND_LOGO_URL}
                       alt={agent.name}
                       className="rounded-circle border"
                       style={{ width: 58, height: 58, objectFit: 'cover' }}

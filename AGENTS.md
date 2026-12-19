@@ -7,7 +7,7 @@ Next.js 16.4.6 · React 19.3.1 · NextAuth 4.24.15 · Prisma 6.19.3 · TypeScrip
 
 14 site pages · 34 staff and sign-in pages · 50 route handlers · 33 redirect paths
 
-`postgresql` · 50 models · 9 migrations · Roles `ADMIN`, `AGENT`, `VENDOR`, `CUSTOMER`
+`postgresql` · 50 models · 10 migrations · Roles `ADMIN`, `AGENT`, `VENDOR`, `CUSTOMER`
 
 Operations groups `inventory`, `rentals`, `sales`, `crm`, `maintenance`, `finance`, `communication`, `reports`, `configuration`.
 <!-- context:end -->

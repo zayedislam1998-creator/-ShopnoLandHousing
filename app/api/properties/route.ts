@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { countCachedPublicProperties, getCachedPublicProperties } from '@/lib/properties'
+import { buildPublicPropertyWhere, countCachedPublicProperties, getCachedPublicProperties } from '@/lib/properties'
+import { prisma } from '@/lib/prisma'
 
 export const dynamic = 'force-dynamic'
 
@@ -10,6 +11,17 @@ export async function GET(request: NextRequest) {
   const category = searchParams.get('category') ?? undefined
   const city = searchParams.get('city') ?? undefined
   const q = searchParams.get('q') ?? undefined
+  if (searchParams.get('suggest') === '1') {
+    const keyword = q?.trim().slice(0, 120) ?? ''
+    if (Array.from(keyword).length < 2) return NextResponse.json({ items: [] })
+    const items = await prisma.property.findMany({
+      where: buildPublicPropertyWhere({ q: keyword }),
+      select: { title: true, nameBn: true, slug: true },
+      orderBy: [{ isFeatured: 'desc' }, { sortOrder: 'asc' }, { id: 'asc' }],
+      take: 5,
+    })
+    return NextResponse.json({ items })
+  }
   const featured = searchParams.get('featured') === '1'
   const limitParam = searchParams.get('limit')
   const limit = Math.min(60, Math.max(1, Number.parseInt(limitParam ?? '', 10) || 24))

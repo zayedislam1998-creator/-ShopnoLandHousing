@@ -1,4 +1,5 @@
 "use client";
+import { BRAND_LOGO_URL } from '@/lib/brand-media'
 import { useSiteSettings } from "@/components/common/SiteSettingsProvider";
 import type { GadgetContent, GadgetExtraData } from "@/components/gadgets/types";
 import Link from "next/link";
@@ -33,9 +34,9 @@ const settings2 = {
 
 const imageSlides = [
   "/uploads/hero/fd50f377-f504-4f84-8ec0-e70650cde3a6-shopno-banner-1.jpg",
-  "/uploads/logo/a2ddcf21-4307-4793-bdc1-e96b995bb547-shopno-land-logo.jpg",
-  "/uploads/logo/a2ddcf21-4307-4793-bdc1-e96b995bb547-shopno-land-logo.jpg",
-  "/uploads/logo/a2ddcf21-4307-4793-bdc1-e96b995bb547-shopno-land-logo.jpg",
+  BRAND_LOGO_URL,
+  BRAND_LOGO_URL,
+  BRAND_LOGO_URL,
 ];
 
 export default function Testimonial1({
@@ -110,7 +111,7 @@ export default function Testimonial1({
                             <div className="auhtor-area">
                               <div className="img1">
                                 <img
-                                  src={slide.avatarUrl || "/uploads/logo/a2ddcf21-4307-4793-bdc1-e96b995bb547-shopno-land-logo.jpg"}
+                                  src={slide.avatarUrl || BRAND_LOGO_URL}
                                   alt={slide.clientName}
                                 />
                               </div>

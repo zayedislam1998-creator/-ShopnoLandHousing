@@ -1,7 +1,7 @@
 import { MenuItemType } from '@admin/types/menu'
 
 // ─────────────────────────────────────────────────────────────────────────────
-// ShopnoLand Housing — Admin Sidebar Menu
+// Shopno Green City Ltd. — Admin Sidebar Menu
 // ERP modules link to /admin/operations/[group]?tab=<tab>
 // Add a new group/tabs to lib/operations/catalog.ts to extend.
 // ─────────────────────────────────────────────────────────────────────────────

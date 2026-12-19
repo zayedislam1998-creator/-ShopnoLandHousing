@@ -63,7 +63,7 @@ export async function POST(request: Request) {
   try {
     await sendSystemEmail({
       to: email,
-      subject: 'Reset your ShopnoLand staff password',
+      subject: 'Reset your Shopno Green City Ltd. staff password',
       text: 'Set a new password within 30 minutes: ' + link.href + '\n\nIf you did not request this, you can ignore this email.',
     })
   } catch {

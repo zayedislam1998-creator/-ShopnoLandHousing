@@ -35,6 +35,19 @@ export function getProductSpecs(item: DisplayableProduct): Record<string, unknow
   return (item.dynamicSpecs && typeof item.dynamicSpecs === 'object' ? item.dynamicSpecs : {}) as Record<string, unknown>
 }
 
+export function productName(title: string) {
+  return title.replace(/^(?:Shopno Green City Ltd\.?|স্বপ্ন গ্রীন সিটি লিমিটেড)\s+[–—-]\s+/i, '').trim() || title
+}
+
+export function listingLocation(item: { address: string; city: string; area?: string | null }, office: string) {
+  const street = item.address.trim() === office.trim() ? '' : item.address.trim()
+  const parts = [street]
+  for (const part of [item.area, item.city]) {
+    if (part?.trim() && !parts.join(', ').toLowerCase().includes(part.trim().toLowerCase())) parts.push(part.trim())
+  }
+  return parts.filter(Boolean).join(', ')
+}
+
 export function formatProductPrice(item: DisplayableProduct, currency = '৳'): string {
   const specs = getProductSpecs(item)
   const priceType = typeof specs.priceType === 'string' ? specs.priceType : ''

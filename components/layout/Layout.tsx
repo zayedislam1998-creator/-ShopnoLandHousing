@@ -26,7 +26,7 @@ const Header5 = dynamic(() => import('./header/Header5'))
 import MobileMenu from './MobileMenu'
 import MobileBottomNav from './MobileBottomNav'
 import { MobileUIProvider } from './MobileUIContext'
-import Search from './Search'
+
 import { useSiteSettings } from '../common/SiteSettingsProvider'
 const BootstrapComponents = dynamic(() => import("../elements/BootstrapComponents"), { ssr: false })
 
@@ -82,7 +82,7 @@ export default function Layout({ headerStyle, footerStyle, breadcrumbTitle, chil
 			{resolvedHeaderStyle == 3 ? <Header3 /> : null}
 			{resolvedHeaderStyle == 4 ? <Header4 /> : null}
 			{resolvedHeaderStyle == 5 ? <Header5 /> : null}
-			<Search />
+
 			<MobileMenu isMobileMenu={isMobileMenu} handleMobileMenu={handleMobileMenu} />
 			{children}
 			{resolvedFooterStyle == 1 ? < Footer1 /> : null}

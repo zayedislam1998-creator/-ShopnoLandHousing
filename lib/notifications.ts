@@ -266,7 +266,7 @@ export async function syncMemberBacklog(userId: string) {
         category: NotificationCategory.LISTING,
         eventKey: `member-listing:${prop.id}`,
         title: prop.isPublished ? `Listing Published: ${prop.title}` : `Listing Submitted: ${prop.title}`,
-        message: prop.isPublished ? 'Your listing is live on ShopnoLand.' : 'Pending administrator review.',
+        message: prop.isPublished ? 'Your listing is live on Shopno Green City Ltd.' : 'Pending administrator review.',
         href: '/account?tab=listings',
         entityType: 'Property',
         entityId: prop.id,

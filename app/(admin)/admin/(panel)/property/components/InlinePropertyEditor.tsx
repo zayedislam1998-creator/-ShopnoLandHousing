@@ -1,9 +1,11 @@
 'use client'
 
 import Link from 'next/link'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Button, Col, Form, Row, Spinner } from 'react-bootstrap'
-import MediaPickerModal, { type MediaItem } from '@admin/components/media/MediaPickerModal'
+import ProductFields, { readProductFields } from './ProductFields'
+import ProductDocument from './ProductDocument'
+import ProductGallery from './ProductGallery'
 import IconifyIcon from '@admin/components/wrappers/IconifyIcon'
 import type { PropertyDTO } from '@/lib/properties'
 
@@ -24,6 +26,15 @@ function getPriceType(item: PropertyDTO): 'fixed' | 'starting_from' | 'contact_f
 }
 
 export default function InlinePropertyEditor({ item, onSaved, onClose }: InlinePropertyEditorProps) {
+  const [description, setDescription] = useState(item.description ?? '')
+  const [categoryId, setCategoryId] = useState(item.categoryId ?? '')
+  const [categories, setCategories] = useState<{id:string; name:string; parentId?:string}[]>([])
+  useEffect(() => {
+    const controller = new AbortController()
+    fetch('/api/admin/categories', { signal: controller.signal }).then(res => res.json())
+      .then(data => setCategories(data.items ?? [])).catch(() => {})
+    return () => controller.abort()
+  }, [])
   const [title, setTitle] = useState(item.title)
   const [nameBn, setNameBn] = useState(item.nameBn ?? '')
   const [sku, setSku] = useState(item.sku ?? '')
@@ -33,6 +44,7 @@ export default function InlinePropertyEditor({ item, onSaved, onClose }: InlineP
   const [priceMin, setPriceMin] = useState(String(item.priceMin ?? 0))
   const [priceMax, setPriceMax] = useState(item.priceMax ? String(item.priceMax) : '')
   const [city, setCity] = useState(item.city)
+  const [area, setArea] = useState(item.area ?? '')
   const [address, setAddress] = useState(item.address)
   const [summary, setSummary] = useState(item.summary ?? '')
   const [isPublished, setIsPublished] = useState(item.isPublished)
@@ -40,7 +52,6 @@ export default function InlinePropertyEditor({ item, onSaved, onClose }: InlineP
   const [photos, setPhotos] = useState<Array<{ id: string; url: string }>>(
     () => item.mediaList.map((m) => ({ id: m.id, url: m.url })),
   )
-  const [showPicker, setShowPicker] = useState(false)
   const [saveState, setSaveState] = useState<SaveState>('idle')
   const [errorMsg, setErrorMsg] = useState('')
 
@@ -51,41 +62,11 @@ export default function InlinePropertyEditor({ item, onSaved, onClose }: InlineP
     }
   }
 
-  const handleMediaPicked = (picked: MediaItem[]) => {
-    setPhotos((prev) => {
-      const seen = new Set(prev.map((p) => p.id))
-      const merged = [...prev]
-      for (const m of picked) {
-        if (!seen.has(m.id)) {
-          merged.push({ id: m.id, url: m.url })
-          seen.add(m.id)
-        }
-      }
-      return merged
-    })
-    markDirty()
-  }
-
-  const setAsCover = (index: number) => {
-    setPhotos((prev) => {
-      const next = [...prev]
-      const [chosen] = next.splice(index, 1)
-      next.unshift(chosen)
-      return next
-    })
-    markDirty()
-  }
-
-  const removePhoto = (index: number) => {
-    setPhotos((prev) => prev.filter((_, i) => i !== index))
-    markDirty()
-  }
-
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!title.trim()) {
+    if (!title.trim() || !city.trim() || !address.trim()) {
       setSaveState('error')
-      setErrorMsg('Title is required.')
+      setErrorMsg('Title, address and city are required.')
       return
     }
     setSaveState('saving')
@@ -94,15 +75,18 @@ export default function InlinePropertyEditor({ item, onSaved, onClose }: InlineP
       const existingSpecs = item.dynamicSpecs && typeof item.dynamicSpecs === 'object' ? item.dynamicSpecs : {}
       const payload = {
         title: title.trim(),
+        description,
+        categoryId: categoryId || null,
         nameBn: nameBn.trim() || null,
         sku: sku.trim() || null,
         status,
         type,
         priceMin: priceType === 'contact_for_price' ? 0 : Math.max(0, Number(priceMin) || 0),
         priceMax: priceType === 'contact_for_price' ? null : priceMax ? Math.max(0, Number(priceMax) || 0) : null,
-        dynamicSpecs: { ...existingSpecs, priceType },
+        dynamicSpecs: { ...readProductFields(e.currentTarget as HTMLFormElement, existingSpecs), priceType },
         city: city.trim() || 'Dhaka',
         address: address.trim(),
+        area: area.trim() || null,
         summary: summary.trim() || null,
         isPublished,
         isFeatured,
@@ -128,14 +112,14 @@ export default function InlinePropertyEditor({ item, onSaved, onClose }: InlineP
   }
 
   return (
-    <div className="p-3 bg-light-subtle border rounded">
+    <div className="p-2 p-md-3 bg-light-subtle border rounded-3">
       <Form onSubmit={handleSave}>
         <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-          <div className="fw-semibold text-dark d-flex align-items-center gap-2">
+          <div className="fw-semibold text-dark d-flex align-items-center gap-2 text-break">
             <IconifyIcon icon="ri:edit-box-line" className="text-primary" />
-            <span>Quick Edit: {item.title}</span>
+            <span>Quick Edit · {item.title}</span>
           </div>
-          <div className="d-flex align-items-center gap-2">
+          <div className="d-flex flex-wrap align-items-center gap-2">
             <Link href={`/admin/property/add?edit=${item.id}`} className="btn btn-sm btn-outline-secondary">
               Full Editor
             </Link>
@@ -206,7 +190,7 @@ export default function InlinePropertyEditor({ item, onSaved, onClose }: InlineP
             >
               <option value="fixed">Fixed</option>
               <option value="starting_from">Starting From</option>
-              <option value="contact_for_price">Contact</option>
+              <option value="contact_for_price">Contact for Price</option>
             </Form.Select>
           </Col>
           <Col sm={6} md={2}>
@@ -237,54 +221,37 @@ export default function InlinePropertyEditor({ item, onSaved, onClose }: InlineP
             <Form.Control size="sm" value={city} onChange={(e) => { setCity(e.target.value); markDirty() }} />
           </Col>
           <Col md={4}>
-            <Form.Label className="fs-12 mb-1">Address</Form.Label>
+            <Form.Label className="fs-12 mb-1">Product / property address</Form.Label>
             <Form.Control size="sm" value={address} onChange={(e) => { setAddress(e.target.value); markDirty() }} />
           </Col>
-          <Col md={5}>
+          <Col md={3}>
+            <Form.Label className="fs-12 mb-1">Area</Form.Label>
+            <Form.Control size="sm" value={area} onChange={(e) => { setArea(e.target.value); markDirty() }} />
+          </Col>
+          <Col md={6}>
+            <Form.Label>Category</Form.Label>
+            <Form.Select value={categoryId} onChange={e => { setCategoryId(e.target.value); markDirty() }}>
+              <option value="">Uncategorized</option>
+              {categoryId && !categories.some(cat => cat.id === categoryId) && <option value={categoryId}>{item.category?.name || 'Current category'}</option>}
+              {categories.map(cat => <option key={cat.id} value={cat.id}>{cat.parentId ? '↳ ' : ''}{cat.name}</option>)}
+            </Form.Select>
+          </Col>
+          <Col md={12}>
             <Form.Label className="fs-12 mb-1">Short Summary</Form.Label>
-            <Form.Control size="sm" value={summary} onChange={(e) => { setSummary(e.target.value); markDirty() }} />
+            <Form.Control as="textarea" rows={3} maxLength={500} value={summary} onChange={(e) => { setSummary(e.target.value); markDirty() }} />
           </Col>
 
           <Col xs={12}>
-            <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-1 mb-1">
-              <span className="fs-12 fw-semibold">Photos ({photos.length})</span>
-              <Button type="button" size="sm" variant="outline-primary" onClick={() => setShowPicker(true)}>
-                <IconifyIcon icon="ri:image-add-line" className="me-1" />
-                Choose / Upload Photos
-              </Button>
-            </div>
-            {photos.length > 0 && (
-              <div className="d-flex flex-wrap gap-2">
-                {photos.map((photo, idx) => (
-                  <div key={photo.id} className="border rounded p-1 bg-white d-flex flex-column align-items-center gap-1" style={{ width: 92 }}>
-                    <img src={photo.url} alt="" style={{ width: 82, height: 56, objectFit: 'cover' }} className="rounded" />
-                    <div className="d-flex gap-1 w-100 justify-content-between">
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant={idx === 0 ? 'success' : 'light'}
-                        className="py-0 px-1 fs-11"
-                        onClick={() => setAsCover(idx)}
-                      >
-                        {idx === 0 ? 'Cover' : 'Set'}
-                      </Button>
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="soft-danger"
-                        className="py-0 px-1 fs-11"
-                        onClick={() => removePhoto(idx)}
-                      >
-                        ×
-                      </Button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
+            <ProductFields initial={item.dynamicSpecs ?? {}} onChange={markDirty} />
           </Col>
-
-          <Col xs={12} className="d-flex flex-wrap align-items-center justify-content-between gap-3 pt-2 border-top mt-2">
+          <Col xs={12}>
+            <Form.Label>Full description</Form.Label>
+            <ProductDocument value={description} onChange={value => { setDescription(value); markDirty() }} />
+          </Col>
+          <Col xs={12} className="my-3">
+            <ProductGallery photos={photos} onChange={next => { setPhotos(next); markDirty() }} />
+          </Col>
+          <Col xs={12} className="d-flex flex-wrap align-items-center justify-content-between gap-3 py-2 border-top mt-2 bg-body">
             <div className="d-flex flex-wrap gap-3">
               <Form.Check
                 type="switch"
@@ -302,7 +269,7 @@ export default function InlinePropertyEditor({ item, onSaved, onClose }: InlineP
               />
             </div>
 
-            <div className="d-flex align-items-center gap-2">
+            <div className="d-flex flex-wrap align-items-center gap-2">
               {saveState === 'error' && errorMsg && (
                 <span className="text-danger fs-12">{errorMsg}</span>
               )}
@@ -331,14 +298,7 @@ export default function InlinePropertyEditor({ item, onSaved, onClose }: InlineP
         </Row>
       </Form>
 
-      <MediaPickerModal
-        show={showPicker}
-        onHide={() => setShowPicker(false)}
-        multiple
-        initialFolder="properties"
-        selectedUrls={photos.map((p) => p.url)}
-        onSelect={handleMediaPicked}
-      />
+
     </div>
   )
 }

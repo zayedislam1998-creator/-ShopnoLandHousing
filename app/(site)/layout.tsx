@@ -60,7 +60,12 @@ export default async function RootLayout({
 
 	return (
 		<html lang="en" data-scroll-behavior="smooth">
-			<body className={`${inter.className} ${bodyClass}`}>
+			<body className={`${inter.className} ${bodyClass}`} style={{
+				'--logo-desktop': settings.headerLogo.desktop + 'px',
+				'--logo-mobile': settings.headerLogo.mobile + 'px',
+				'--logo-padding': settings.headerLogo.padding + 'px',
+				'--logo-overhang': settings.headerLogo.overhang + 'px',
+			} as React.CSSProperties}>
 				<NextTopLoader color="#ff6b1e" showSpinner={false} />
 				<AuthSessionProvider>
 					<StoreProvider>

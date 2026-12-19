@@ -15,7 +15,7 @@ export default function Footer2() {
                     <div className="row">
                         <div className="col-lg-3 col-md-6">
                             <div className="footer-logoarea">
-                                <SiteLogo maxHeight={48} />
+                                <SiteLogo maxHeight={80} />
                                 <ul className="contact">
                                     <li>
                                         <Link href={phoneHref}>

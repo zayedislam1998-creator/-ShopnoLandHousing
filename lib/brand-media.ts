@@ -1,5 +1,5 @@
 export const BRAND_LOGO_URL =
-  '/uploads/logo/a2ddcf21-4307-4793-bdc1-e96b995bb547-shopno-land-logo.jpg'
+  '/shopno-green-city.jpg'
 
 export const BRAND_BANNER_1 =
   '/uploads/hero/fd50f377-f504-4f84-8ec0-e70650cde3a6-shopno-banner-1.jpg'

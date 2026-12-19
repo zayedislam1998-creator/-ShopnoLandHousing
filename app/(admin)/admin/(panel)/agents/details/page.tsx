@@ -1,3 +1,4 @@
+import { BRAND_LOGO_URL } from '@/lib/brand-media'
 import PageTitle from '@admin/components/PageTitle'
 import { prisma } from '@/lib/prisma'
 import type { Metadata } from 'next'
@@ -55,7 +56,7 @@ export default async function AgentDetailsPage({
           <Card>
             <CardBody className="text-center">
               <img
-                src={agent.photoUrl || '/uploads/logo/a2ddcf21-4307-4793-bdc1-e96b995bb547-shopno-land-logo.jpg'}
+                src={agent.photoUrl || BRAND_LOGO_URL}
                 alt={agent.name}
                 className="rounded-circle border mb-3"
                 style={{ width: 96, height: 96, objectFit: 'cover' }}

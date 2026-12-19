@@ -44,7 +44,7 @@ export default function Hero3({ content, extraData }: { content?: GadgetContent;
             <div className="hero3-header">
               <h5>{content?.eyebrow || 'Discover Your Ideal Property Today!'}</h5>
               <div className="space20" />
-              <h1>{content?.heading || 'Shopno Land Housing — Trusted Properties & Services'}</h1>
+              <h1>{content?.heading || 'Shopno Green City Ltd. — Trusted Properties & Services'}</h1>
               {(content?.subheading || content?.description) && (
                 <p className="text-white-50 mt-3 mb-0" style={{ maxWidth: 620 }}>
                   {content.subheading || content.description}

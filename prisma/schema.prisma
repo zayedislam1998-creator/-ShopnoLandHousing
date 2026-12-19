@@ -168,7 +168,7 @@ model KycReview {
 
 model SiteSettings {
   id            String   @id @default("default")
-  siteName      String   @default("ShopnoLand Housing")
+  siteName      String   @default("Shopno Green City Ltd.")
   tagline       String?
   logoUrl       String?
   logoLightUrl  String?

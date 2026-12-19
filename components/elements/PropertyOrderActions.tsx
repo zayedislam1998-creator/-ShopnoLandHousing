@@ -73,9 +73,9 @@ export default function PropertyOrderActions({
   const phoneHref = `tel:${settings.phone.replace(/[^+\d]/g, '')}`
 
   const estimatedTotal = useMemo(() => {
-    if (!flow.showsQuantity || priceMin <= 0) return null
+    if (flow.confirmPrice || !flow.showsQuantity || priceMin <= 0) return null
     return `${currencySign} ${(priceMin * quantity).toLocaleString('en-US')}`
-  }, [currencySign, flow.showsQuantity, priceMin, quantity])
+  }, [currencySign, flow.confirmPrice, flow.showsQuantity, priceMin, quantity])
 
   const openModal = (mode: ModalMode) => {
     setSubmittedRef(null)
@@ -114,14 +114,7 @@ export default function PropertyOrderActions({
     const messageLines: string[] = []
 
     if (modalMode === 'order') {
-      if (flow.kind === 'product') {
-        subject = `Order [COD]: ${title}${skuPart} ×${quantity}`
-        messageLines.push(`Type: Product Order (${flow.paymentTitle})`)
-        messageLines.push(`Quantity: ${quantity}${priceUnit ? ` ${priceUnit}` : ''}`)
-        messageLines.push(`Unit Price: ${priceLabel}`)
-        if (estimatedTotal) messageLines.push(`Estimated Total: ${estimatedTotal}`)
-        if (trimmedAddress) messageLines.push(`Delivery Address: ${trimmedAddress}`)
-      } else {
+      if (flow.kind !== 'product') {
         subject = `Booking [${flow.kind.toUpperCase()}]: ${title}${skuPart}`
         messageLines.push(`Type: ${flow.modalTitle}`)
         messageLines.push(`Payment Method: ${flow.paymentTitle}`)
@@ -146,6 +139,9 @@ export default function PropertyOrderActions({
           phone: trimmedPhone,
           email: resolvedEmail.trim() || undefined,
           subject,
+          order: modalMode === 'order' && flow.kind === 'product'
+            ? { quantity, address: trimmedAddress, note: trimmedNote, confirmPrice: flow.confirmPrice, unitPrice: priceMin }
+            : undefined,
           message: messageLines.join('\n'),
           propertyId,
         }),
@@ -212,7 +208,7 @@ export default function PropertyOrderActions({
         </div>
       ) : null}
 
-      <div className="d-flex flex-column flex-sm-row gap-2">
+      <div className="d-flex flex-column flex-sm-row flex-wrap gap-2">
         {!flow.isUnavailable ? (
           <button
             type="button"
@@ -257,7 +253,7 @@ export default function PropertyOrderActions({
         <Modal.Header closeButton className="border-bottom">
           <Modal.Title className="h5 fw-bold mb-0">
             {submittedRef
-              ? flow.successTitle
+              ? modalMode === 'order' ? flow.successTitle : 'Request sent'
               : modalMode === 'order'
                 ? flow.modalTitle
                 : flow.secondaryModalTitle}
@@ -272,8 +268,8 @@ export default function PropertyOrderActions({
                 {modalMode === 'order' ? flow.successTitle : 'Request Sent Successfully!'}
               </h3>
               <p className="text-muted small mb-3">
-                Reference ID: <strong className="text-dark">#{submittedRef}</strong> · Payment:{' '}
-                <strong className="text-dark">{flow.paymentTitle}</strong>
+                Reference ID: <strong className="text-dark">#{submittedRef}</strong>
+                {modalMode === 'order' && <span> · {flow.paymentTitle}</span>}
               </p>
               <div className="p-3 rounded-3 bg-light border text-start small mb-4 mx-auto" style={{ maxWidth: 460 }}>
                 <div className="fw-semibold text-dark">{title}</div>
@@ -284,6 +280,7 @@ export default function PropertyOrderActions({
                 ) : (
                   <div className="text-muted mt-1">Price: {priceLabel}</div>
                 )}
+                {flow.showsQuantity && modalMode === 'order' && <div className="mt-1 text-break">Delivery address: {address}</div>}
                 <div className="text-muted mt-1">
                   আমাদের প্রতিনিধি শীঘ্রই <strong>{phone}</strong> নম্বরে যোগাযোগ করে কনফার্ম করবেন।
                 </div>
@@ -301,7 +298,7 @@ export default function PropertyOrderActions({
             </div>
           ) : (
             <form onSubmit={handleSubmit}>
-              <div className="p-3 rounded-3 bg-light border mb-3 d-flex align-items-center gap-3">
+              <div className="order-overview p-3 rounded-3 bg-light border mb-3">
                 <img
                   src={coverImage}
                   alt={title}
@@ -311,10 +308,10 @@ export default function PropertyOrderActions({
                   style={{ objectFit: 'contain' }}
                 />
                 <div className="flex-grow-1" style={{ minWidth: 0 }}>
-                  <div className="fw-bold text-dark text-truncate">{title}</div>
+                  <div className="fw-bold text-dark text-break">{title}</div>
                   {sku && <div className="small text-muted">SKU: {sku}</div>}
                   <div className="small text-primary fw-semibold mt-1">
-                    {flow.showsQuantity && modalMode === 'order'
+                    {flow.showsQuantity && !flow.confirmPrice && modalMode === 'order'
                       ? `${priceLabel} × ${quantity}${estimatedTotal ? ` = ${estimatedTotal}` : ''}`
                       : priceLabel}
                   </div>
@@ -354,19 +351,19 @@ export default function PropertyOrderActions({
 
               {modalMode === 'order' ? (
                 <div className="p-3 rounded-3 border border-success bg-success-subtle mb-3">
-                  <div className="d-flex align-items-center justify-content-between gap-2 mb-1">
+                  <div className="d-flex align-items-center gap-2 mb-1">
                     <div className="d-flex align-items-center gap-2 fw-semibold text-dark">
                       <span
-                        className="d-inline-flex align-items-center justify-content-center rounded-circle border border-success bg-white"
+                        className="d-inline-flex flex-shrink-0 align-items-center justify-content-center rounded-circle border border-success bg-white"
                         style={{ width: 18, height: 18 }}
                       >
                         <span className="rounded-circle bg-success" style={{ width: 10, height: 10 }} />
                       </span>
-                      <span>Payment Method: {flow.paymentTitle}</span>
+                      <span>{flow.confirmPrice ? 'Contact for Price' : flow.paymentTitle}</span>
                     </div>
-                    <span className="badge text-bg-success">Default</span>
+
                   </div>
-                  <p className="small text-dark-emphasis mb-0">{flow.paymentSubtitle}</p>
+                  <p lang="bn" className="small text-dark-emphasis mb-0 lh-lg">{flow.paymentSubtitle}</p>
                 </div>
               ) : null}
 
@@ -400,6 +397,7 @@ export default function PropertyOrderActions({
                     <input
                       type="text"
                       className="form-control"
+                      maxLength={500}
                       placeholder="বাড়ি/রোড নং, এলাকা, জেলা"
                       value={address}
                       onChange={(e) => setAddress(e.target.value)}
@@ -451,6 +449,7 @@ export default function PropertyOrderActions({
                     {modalMode === 'order' ? 'Order / Booking Note (Optional)' : 'Your Question / Message *'}
                   </label>
                   <textarea
+                    maxLength={modalMode === 'order' ? 2000 : 4000}
                     rows={modalMode === 'order' ? 2 : 3}
                     className="form-control"
                     placeholder={
@@ -467,7 +466,7 @@ export default function PropertyOrderActions({
 
               {error ? <div className="alert alert-danger py-2 px-3 small mt-3 mb-0">{error}</div> : null}
 
-              <div className="d-flex justify-content-end gap-2 mt-4">
+              <div className="d-flex flex-wrap justify-content-end gap-2 mt-4">
                 <button
                   type="button"
                   className="btn btn-light border"

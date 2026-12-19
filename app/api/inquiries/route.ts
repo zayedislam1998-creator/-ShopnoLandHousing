@@ -1,10 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { NotificationCategory } from '@prisma/client'
-import { parseJsonObject, prismaErrorResponse } from '@/lib/api-utils'
+import { isPlainObject, parseJsonObject, prismaErrorResponse } from '@/lib/api-utils'
 import { getCurrentUser } from '@/lib/auth'
 import { REFERRAL_COOKIE_NAME } from '@/lib/commissions'
 import { notifyAdmins, notifyUser } from '@/lib/notifications'
 import { prisma } from '@/lib/prisma'
+import { listingFlowFor } from '@/lib/listing-flow'
+import { formatProductPrice, productName } from '@/lib/product-display'
 import { checkRateLimit, getClientIp } from '@/lib/rate-limit'
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -27,9 +29,14 @@ export async function POST(request: NextRequest) {
     const currentUser = await getCurrentUser()
     const name = typeof body.name === 'string' ? body.name.trim().slice(0, 120) : ''
     const phone = typeof body.phone === 'string' ? body.phone.trim().slice(0, 40) : ''
-    const message = typeof body.message === 'string' ? body.message.trim().slice(0, 4000) : ''
+    let message = typeof body.message === 'string' ? body.message.trim().slice(0, 4000) : ''
+    let subject = typeof body.subject === 'string' ? body.subject.trim().slice(0, 200) || null : null
+    const order = isPlainObject(body.order) ? body.order : undefined
+    if (!order && (body.order !== undefined || subject?.startsWith('Order ['))) {
+      return NextResponse.json({ error: 'Please reopen the order form and try again.' }, { status: 400 })
+    }
 
-    if (!name || !phone || !message || phone.length < 5) {
+    if (!name || !phone || (!order && !message) || phone.length < 5) {
       return NextResponse.json(
         { error: 'Name, valid phone number, and message are required.' },
         { status: 400 },
@@ -43,13 +50,43 @@ export async function POST(request: NextRequest) {
     }
 
     const propertyId = typeof body.propertyId === 'string' && body.propertyId.trim() ? body.propertyId.trim() : null
+    if (order && !propertyId) return NextResponse.json({ error: 'Select a product.' }, { status: 400 })
     if (propertyId) {
       const targetProperty = await prisma.property.findFirst({
         where: { id: propertyId, isPublished: true },
-        select: { id: true },
+        select: { id: true, title: true, sku: true, status: true, type: true, commerceMode: true,
+          priceMin: true, priceMax: true, dynamicSpecs: true },
       })
       if (!targetProperty) {
         return NextResponse.json({ error: 'Selected listing was not found.' }, { status: 404 })
+      }
+      if (order) {
+        const flow = listingFlowFor(targetProperty)
+        const specs = targetProperty.dynamicSpecs as Record<string, unknown> | null
+        const qty = order.quantity
+        const address = typeof order.address === 'string' ? order.address.trim() : ''
+        const note = typeof order.note === 'string' ? order.note.trim() : ''
+        const limit = typeof specs?.stockQuantity === 'number' && specs.stockQuantity > 0 ? specs.stockQuantity : 999
+        if (flow.kind !== 'product' || flow.isUnavailable || flow.confirmPrice !== order.confirmPrice ||
+            (!flow.confirmPrice && order.unitPrice !== targetProperty.priceMin)) {
+          return NextResponse.json({ error: 'Listing changed. Refresh and review your order.' }, { status: 409 })
+        }
+        if (typeof qty !== 'number' || !Number.isSafeInteger(qty) || qty < 1 || qty > limit ||
+            !address || address.length > 500 || note.length > 2000) {
+          return NextResponse.json({ error: 'Check quantity, delivery address and note.' }, { status: 400 })
+        }
+        const { currencySign } = await prisma.siteSettings.findUnique({
+          where: { id: 'default' }, select: { currencySign: true },
+        }) ?? { currencySign: '৳' }
+        const product = productName(targetProperty.title)
+        subject = `Order [${flow.confirmPrice ? 'Price pending' : 'COD'}]: ${product} ×${qty}`.slice(0, 200)
+        message = [
+          `Product: ${product}`, targetProperty.sku && `SKU: ${targetProperty.sku}`,
+          `Quantity: ${qty}`, `Payment: ${flow.paymentTitle}`,
+          `Listed price: ${formatProductPrice({ ...targetProperty, dynamicSpecs: specs }, currencySign)}`,
+          flow.confirmPrice ? 'Total: Pending price confirmation' : `Total: ${currencySign} ${(targetProperty.priceMin * qty).toLocaleString('en-US')}`,
+          `Delivery address: ${address}`, note && `Customer note: ${note}`,
+        ].filter(Boolean).join('\n')
       }
     }
 
@@ -75,7 +112,7 @@ export async function POST(request: NextRequest) {
         name,
         phone,
         email: emailInput ?? currentUser?.email ?? null,
-        subject: typeof body.subject === 'string' ? body.subject.trim().slice(0, 200) || null : null,
+        subject,
         message,
         propertyId,
         userId: currentUser?.id ?? null,
@@ -92,7 +129,7 @@ export async function POST(request: NextRequest) {
       },
     })
 
-    const isOrder = Boolean(propertyId && (inquiry.subject?.startsWith('Order') || inquiry.subject?.startsWith('Booking')))
+    const isOrder = Boolean(propertyId && (order || inquiry.subject?.startsWith('Booking [')))
     const cat = isOrder ? NotificationCategory.ORDER : NotificationCategory.INQUIRY
     await Promise.all([
       currentUser?.id
@@ -100,7 +137,7 @@ export async function POST(request: NextRequest) {
             actorId: currentUser.id,
             category: cat,
             eventKey: `member-inq:${inquiry.id}`,
-            title: isOrder ? `Confirmed: ${inquiry.subject}` : `Inquiry Received: ${inquiry.subject || 'Inquiry'}`,
+            title: isOrder ? `Received: ${inquiry.subject}` : `Inquiry Received: ${inquiry.subject || 'Inquiry'}`,
             message: 'Our team has received your request and will contact you shortly.',
             href: '/account?tab=inquiries',
             entityType: 'Inquiry',

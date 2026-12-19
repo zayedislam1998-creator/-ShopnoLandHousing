@@ -1,4 +1,5 @@
 import { cache } from 'react'
+import { headerLogoKey, normalizeHeaderLogo, type HeaderLogo } from './header-logo'
 import { CACHE_TAGS, cachedQuery } from './cache-query'
 import { DEFAULT_NAVIGATION_CONFIG, normalizeNavigationConfig } from './menus'
 import { prisma } from './prisma'
@@ -28,16 +29,18 @@ function configuredBrandImage(value: string | null): string {
   return /^\/assets\/img\/logo\/(?:logo[1-5]|fav-logo[1-4]|preloader)\.png(?:[?#].*)?$/i.test(url) ? '' : url
 }
 
-export async function getSiteSettings(): Promise<PublicSiteSettings> {
+async function readHeaderLogo(): Promise<HeaderLogo> {
+  const row = await prisma.pageGadget.findUnique({
+    where: { pageSlug_gadgetKey: headerLogoKey }, select: { content: true },
+  })
+  return normalizeHeaderLogo(row?.content)
+}
+
+async function readSiteSettings(): Promise<Omit<PublicSiteSettings, 'headerLogo'>> {
   const [row, navRow] = await Promise.all([
     prisma.siteSettings.findUnique({ where: { id: 'default' } }),
     prisma.pageGadget.findUnique({
-      where: {
-        pageSlug_gadgetKey: {
-          pageSlug: 'global',
-          gadgetKey: 'navigation-menus',
-        },
-      },
+      where: { pageSlug_gadgetKey: { pageSlug: 'global', gadgetKey: 'navigation-menus' } },
     }),
   ])
 
@@ -85,10 +88,19 @@ export async function getSiteSettings(): Promise<PublicSiteSettings> {
 }
 
 const getCachedSiteSettings = cachedQuery(
-  getSiteSettings,
-  ['site-settings'],
+  readSiteSettings,
+  ['site-settings-without-header-logo'],
   [CACHE_TAGS.siteSettings],
 )
 
-// Share reads between metadata, layouts and page components within one render.
-export const getRenderSiteSettings = cache(getCachedSiteSettings)
+export async function getSiteSettings(): Promise<PublicSiteSettings> {
+  const [settings, headerLogo] = await Promise.all([readSiteSettings(), readHeaderLogo()])
+  return { ...settings, headerLogo }
+}
+
+// Local and hosted servers share the logo gadget but have separate Next.js caches.
+// Read it once per render, alongside the cached site settings.
+export const getRenderSiteSettings = cache(async (): Promise<PublicSiteSettings> => {
+  const [settings, headerLogo] = await Promise.all([getCachedSiteSettings(), readHeaderLogo()])
+  return { ...settings, headerLogo }
+})

@@ -25,6 +25,8 @@ import {
 } from '@/components/gadgets/types'
 import { SITE_PAGES, getRouteForPageSlug } from '@/lib/pages-meta'
 import { HERO_ASPECT_OPTIONS } from '@/components/sections/hero-images'
+import { defaultHeaderLogo, logoFields, normalizeHeaderLogo } from '@/lib/header-logo'
+import { BRAND_LOGO_URL } from '@/lib/brand-media'
 import MenuBuilderClient from '../../menus/components/MenuBuilderClient'
 
 type PickerTarget =
@@ -38,6 +40,9 @@ export default function GadgetBuilderClient() {
   const [selectedPage, setSelectedPage] = useState<string>('home')
   const [gadgets, setGadgets] = useState<PageGadgetRecord[]>([])
   const [headerStyle, setHeaderStyle] = useState(4)
+  const [headerLogo, setHeaderLogo] = useState(defaultHeaderLogo)
+  const [logoUrl, setLogoUrl] = useState(BRAND_LOGO_URL)
+  const [logoChanged, setLogoChanged] = useState(false)
   const [footerStyle, setFooterStyle] = useState(4)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
@@ -71,6 +76,9 @@ export default function GadgetBuilderClient() {
           content: (g.content as GadgetContent) ?? {},
         })),
       )
+      setHeaderLogo(normalizeHeaderLogo(data.headerLogo))
+      setLogoUrl(data.settings?.logoUrl || data.settings?.logoLightUrl || BRAND_LOGO_URL)
+      setLogoChanged(false)
       if (data.settings) {
         setHeaderStyle(Number(data.settings.headerStyle ?? 4))
         setFooterStyle(Number(data.settings.footerStyle ?? 4))
@@ -184,6 +192,7 @@ export default function GadgetBuilderClient() {
       const payload = {
         pageSlug: selectedPage,
         headerStyle,
+        ...(logoChanged ? { headerLogo } : {}),
         footerStyle,
         gadgets: gadgets.map((g, idx) => ({
           id: g.id,
@@ -204,6 +213,7 @@ export default function GadgetBuilderClient() {
       if (!res.ok) throw new Error(data.error || 'Failed to save')
 
       setGadgets(data.gadgets ?? gadgets)
+      setLogoChanged(false)
       setPreviewKey((k) => k + 1)
       toast.success('Section layout saved & live site updated!')
     } catch (err) {
@@ -422,6 +432,46 @@ export default function GadgetBuilderClient() {
         <MenuBuilderClient headerStyle={headerStyle} footerStyle={footerStyle} />
       ) : (
         <div className="d-flex flex-column gap-2">
+          <details className="card p-3 mb-1">
+            <summary className="fw-semibold">Header Logo · All pages {logoChanged && ' · Unsaved'}</summary>
+            <Row className="mt-2 g-3 align-items-center">
+              <Col lg={6}>
+                <fieldset disabled={saving || loading}>
+                  {logoFields.map(({ key, label, min, max }) => (
+                    <Form.Group controlId={`logo-${key}`} key={key}>
+                      <Form.Label className="d-flex justify-content-between mb-0">
+                        {label} <strong>{headerLogo[key]} px</strong>
+                      </Form.Label>
+                      <Form.Range min={min} max={max} value={headerLogo[key]} onChange={e => {
+                        setHeaderLogo({ ...headerLogo, [key]: Number(e.target.value) })
+                        setLogoChanged(true)
+                      }} />
+                    </Form.Group>
+                  ))}
+                  <Button size="sm" variant="outline-secondary" onClick={() => {
+                    setHeaderLogo(defaultHeaderLogo)
+                    setLogoChanged(true)
+                  }}>Reset to defaults</Button>
+                </fieldset>
+              </Col>
+              <Col lg={6}>
+                {(['desktop', 'mobile'] as const).map(mode => (
+                  <div key={mode} className="mb-2">
+                    <small className="text-capitalize">{mode} preview</small>
+                    <div className="rounded border bg-body-secondary pb-4">
+                      <div className="bg-white d-flex align-items-center gap-3 px-3" style={{ paddingBlock: mode === 'desktop' ? 3 : 8 }}>
+                        <div className={mode === 'desktop' ? 'bg-white border rounded-3 shadow-sm' : ''}
+                          style={{ padding: headerLogo.padding, marginBottom: mode === 'desktop' ? -headerLogo.overhang : 0 }}>
+                          <img src={logoUrl} alt="Header logo" style={{ display: 'block', width: 'auto', height: 'auto', maxHeight: headerLogo[mode], maxWidth: 150 }} />
+                        </div>
+                        <div className="flex-grow-1 rounded bg-light" style={{ height: 12 }} />
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </Col>
+            </Row>
+          </details>
           <div className="d-flex justify-content-between align-items-center px-1">
             <small className="text-muted">
               Drag any section row to reorder, click <strong>+ Add Section Below</strong> to insert a new block anywhere, or click <strong>Content &amp; Media</strong> to edit text, images &amp; items.

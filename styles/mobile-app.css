@@ -52,8 +52,15 @@
   }
 
   .mobile-app-topbar .mobile-logo img {
-    max-height: 36px !important;
+    max-height: var(--logo-mobile, 54px) !important;
+    height: auto;
+    object-fit: contain;
+    display: block;
     width: auto;
+  }
+
+  .mobile-app-topbar .mobile-logo a {
+    padding: var(--logo-padding, 2px);
   }
 
   .mobile-app-icon-btn {

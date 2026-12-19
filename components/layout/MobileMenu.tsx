@@ -1,5 +1,6 @@
 'use client'
 
+import CatalogSearch from './Search'
 import SiteLogo from '@/components/common/SiteLogo'
 import { useSiteSettings } from '@/components/common/SiteSettingsProvider'
 import { useSession } from 'next-auth/react'
@@ -16,7 +17,7 @@ export default function MobileMenu(_props: any) {
   const isStaff = role === 'ADMIN' || role === 'AGENT'
   const signedIn = status === 'authenticated' && Boolean(session?.user)
   const pathname = usePathname()
-  const { drawerOpen, openDrawer, openSearch, closeAll } = useMobileUI()
+  const { drawerOpen, openDrawer, closeAll } = useMobileUI()
   const [openAccordionId, setOpenAccordionId] = useState<string | null>(null)
 
   const drawerDialogRef = useRef<HTMLDialogElement | null>(null)
@@ -47,14 +48,7 @@ export default function MobileMenu(_props: any) {
                   Sign In
                 </Link>
               )}
-              <button
-                type="button"
-                className="mobile-app-icon-btn"
-                onClick={openSearch}
-                aria-label="Search Properties"
-              >
-                <i className="fa-solid fa-magnifying-glass" aria-hidden="true" />
-              </button>
+              <CatalogSearch mobile />
 
               <a
                 href={phoneHref}
@@ -90,7 +84,7 @@ export default function MobileMenu(_props: any) {
         <nav ref={drawerPanelRef} className="mobile-app-drawer-panel" aria-label="Primary Mobile Menu">
           <div className="d-flex justify-content-between align-items-center pb-3 mb-3 border-bottom">
             <Link href="/" onClick={closeAll} className="d-inline-flex align-items-center">
-              <SiteLogo maxHeight={38} />
+              <SiteLogo maxHeight={54} />
             </Link>
             <button
               type="button"

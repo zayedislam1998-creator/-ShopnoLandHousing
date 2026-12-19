@@ -27,7 +27,7 @@ const blogCategories = [
 const featuredPosts: Array<{ image: string; date: string; title: string; link: string }> = [
     {
         image: "/uploads/hero/fd50f377-f504-4f84-8ec0-e70650cde3a6-shopno-banner-1.jpg",
-        date: "Shopno Land Housing",
+        date: "Shopno Green City Ltd.",
         title: "Browse All Products & Services",
         link: "/properties",
     },
@@ -40,7 +40,7 @@ const featuredPosts: Array<{ image: string; date: string; title: string; link: s
     {
         image: "/uploads/hero/70f14875-f19f-4453-bcb0-503d2b2192ff-shopno-banner-3.jpg",
         date: "Tangail Office",
-        title: "Contact Shopno Land Housing",
+        title: "Contact Shopno Green City Ltd.",
         link: "/contact",
     },
 ];

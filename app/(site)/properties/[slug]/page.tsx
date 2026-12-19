@@ -3,8 +3,8 @@ import PropertyImageGallery from '@/components/elements/PropertyImageGallery'
 import PropertyMobileStickyBar from '@/components/elements/PropertyMobileStickyBar'
 import PropertyOrderActions from '@/components/elements/PropertyOrderActions'
 import Layout from '@/components/layout/Layout'
-import { getListingFlowConfig } from '@/lib/listing-flow'
-import { formatProductPrice, getProductSpecs } from '@/lib/product-display'
+import { listingFlowFor } from '@/lib/listing-flow'
+import { formatProductPrice, getProductSpecs, productName, listingLocation } from '@/lib/product-display'
 import { formatPropertyDescription } from '@/lib/property-description'
 import { getCachedPublishedPropertyBySlug } from '@/lib/properties'
 import { getRenderSiteSettings } from '@/lib/site-settings'
@@ -40,7 +40,9 @@ export default async function PropertyDetailPage({ params }: PageProps) {
       : []
   const shareholderBenefits = typeof specs.shareholderBenefits === 'string' ? specs.shareholderBenefits : null
   const priceNote = typeof specs.priceNote === 'string' ? specs.priceNote : null
-  const specProductType = typeof specs.productType === 'string' ? specs.productType : null
+  const flow = listingFlowFor(property)
+  const location = listingLocation(property, settings.address)
+  const title = productName(property.title)
   const priceUnit = typeof specs.priceUnit === 'string' ? specs.priceUnit : null
   const stockQuantity = typeof specs.stockQuantity === 'number' ? specs.stockQuantity : null
   const availabilityLabel =
@@ -48,14 +50,7 @@ export default async function PropertyDetailPage({ params }: PageProps) {
       ? `${stockQuantity} in stock`
       : specs.availabilityStatus === 'in_stock'
         ? 'In Stock'
-        : 'Cash on Delivery Available'
-  const flow = getListingFlowConfig({
-    status: property.status,
-    type: property.type,
-    commerceMode: property.commerceMode,
-    specProductType,
-    priceUnit,
-  })
+        : null
   const categoryName = property.category?.parent?.name || property.category?.name
   const categorySlug = property.category?.parent?.slug || property.category?.slug
   const subCategoryName = property.category?.parent ? property.category.name : null
@@ -67,7 +62,7 @@ export default async function PropertyDetailPage({ params }: PageProps) {
 
   return (
     <Layout headerStyle={settings?.headerStyle ?? 4} footerStyle={settings?.footerStyle ?? 4}>
-      <nav aria-label="Breadcrumb" className="bg-light border-bottom py-3">
+      <nav aria-label="Breadcrumb" className="bg-light border-bottom py-3 listing-crumbs">
         <div className="container">
           <ol className="breadcrumb mb-0 small flex-wrap">
             <li className="breadcrumb-item">
@@ -92,13 +87,13 @@ export default async function PropertyDetailPage({ params }: PageProps) {
             ) : null}
             {subCategoryName ? <li className="breadcrumb-item text-secondary">{subCategoryName}</li> : null}
             <li className="breadcrumb-item active text-primary fw-semibold" aria-current="page">
-              {property.title}
+              {title}
             </li>
           </ol>
         </div>
       </nav>
 
-      <div className="properties-details1-area py-4 py-md-5">
+      <div className="properties-details1-area listing-detail py-4 py-md-5">
         <div className="container">
           <div className="row g-4 align-items-start">
             <div className="col-lg-6">
@@ -107,34 +102,15 @@ export default async function PropertyDetailPage({ params }: PageProps) {
 
             <div className="col-lg-6">
               <div className="p-3 p-md-4 rounded-4 border bg-white shadow-sm mb-4">
-                <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
-                  <div className="d-flex flex-wrap align-items-center gap-2">
-                    {categoryName && <span className="badge text-bg-dark">{categoryName}</span>}
-                    {subCategoryName && <span className="badge text-bg-secondary">{subCategoryName}</span>}
-                    <span className="badge text-bg-success">{property.statusLabel}</span>
-                    {property.badgeLabel && <span className="badge text-bg-warning">{property.badgeLabel}</span>}
-                    {property.sku && <span className="badge bg-light text-dark border">SKU: {property.sku}</span>}
-                  </div>
-                  <FavoriteToggleButton propertyId={property.id} showLabel />
-                </div>
+                <h1 className="listing-title">{title}</h1>
+                {property.nameBn && <p lang="bn" className="text-secondary mb-3">{productName(property.nameBn)}</p>}
 
-                <h1 className="h3 fw-bold text-dark mb-1">{property.title}</h1>
-                {property.nameBn && <p className="text-secondary mb-2 fs-6">{property.nameBn}</p>}
-
-                <p className="text-muted small d-flex align-items-center gap-1 mb-3">
-                  <MapPin size={15} className="flex-shrink-0 text-primary" />
-                  <span>
-                    {property.address}
-                    {property.area ? `, ${property.area}` : ''}, {property.city}
-                  </span>
-                </p>
-
-                <div className="p-3 rounded-3 bg-light border mb-3 d-flex flex-wrap align-items-baseline justify-content-between gap-2">
-                  <div>
-                    <div className="small text-muted">Price</div>
-                    <div className="h4 fw-bold text-primary mb-0">{priceLabel}</div>
-                  </div>
-                  {priceNote && <div className="small text-muted">{priceNote}</div>}
+                <div className="listing-price">
+                  <div className="small fw-semibold text-muted">Price</div>
+                  <div className="h4 fw-bold mb-0">{priceLabel}</div>
+                  {flow.confirmPrice ? (
+                    <p lang="bn" className="mb-0 mt-1">অনলাইনে অর্ডার দিন। আমাদের টিম আপনার সঙ্গে দাম নিশ্চিত করবে।</p>
+                  ) : priceNote && <p className="mb-0 mt-1">{priceNote}</p>}
                 </div>
 
                 {isResidential ? (
@@ -172,7 +148,7 @@ export default async function PropertyDetailPage({ params }: PageProps) {
 
                 <PropertyOrderActions
                   propertyId={property.id}
-                  title={property.title}
+                  title={title}
                   sku={property.sku}
                   coverImage={property.coverImage}
                   priceMin={property.priceMin}
@@ -182,6 +158,25 @@ export default async function PropertyDetailPage({ params }: PageProps) {
                   availabilityLabel={availabilityLabel}
                   flow={flow}
                 />
+
+                <div className="listing-meta">
+                  <div className="d-flex align-items-center gap-2 flex-wrap">
+                    <strong>{property.statusLabel}</strong>
+                    {categoryName && <span>{categoryName}</span>}
+                    {subCategoryName && <span>{subCategoryName}</span>}
+                    {property.sku && <span>SKU: {property.sku}</span>}
+                  </div>
+                  <FavoriteToggleButton propertyId={property.id} showLabel />
+                </div>
+                {location && (
+                  <div className="d-flex gap-2 align-items-start pt-3 border-top">
+                    <MapPin size={18} className="flex-shrink-0 mt-1 text-secondary" />
+                    <div>
+                      <strong>{flow.kind === 'product' ? 'Product location' : flow.kind === 'service' ? 'Service location' : 'Property location'}</strong>
+                      <p className="mb-0 text-secondary">{location}</p>
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
           </div>

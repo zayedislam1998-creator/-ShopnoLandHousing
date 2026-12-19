@@ -131,7 +131,7 @@ export default function BlogListSection({
                       </div>
                       <div className="content-area p-3">
                         <div className="d-flex justify-content-between text-muted small mb-2">
-                          <span>{post.authorName || "ShopnoLand Team"}</span>
+                          <span>{post.authorName || "Shopno Green City Ltd. Team"}</span>
                           <span>{dateStr}</span>
                         </div>
                         <Link href={href} className="head d-block mb-2 fw-semibold">

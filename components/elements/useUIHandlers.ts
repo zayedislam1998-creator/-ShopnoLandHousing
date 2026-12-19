@@ -11,43 +11,10 @@ import { useEffect } from "react"
 export function useUIHandlers(): void {
 	useEffect(() => {
 		// Only run these functions on the client side
-		setupHeaderSearch()
 		setupMobileMenu()
 		setupHamburgerMenu()
 		setupMobileSidebar() // New function added here
 	}, [])
-}
-
-// Header search functionality
-function setupHeaderSearch(): void {
-	// Search open
-	const searchBtn = document.querySelector(".header-search-btn")
-	if (searchBtn) {
-		searchBtn.addEventListener("click", (e) => {
-			e.preventDefault()
-			const searchForm = document.querySelector(".header-search-form-wrapper")
-			const searchInput = document.querySelector('.header-search-form-wrapper input[type="search"]')
-			const bodyOverlay = document.querySelector(".body-overlay")
-
-			searchForm?.classList.add("open")
-				; (searchInput as HTMLInputElement)?.focus()
-			bodyOverlay?.classList.add("active")
-		})
-	}
-
-	// Search close
-	const searchClose = document.querySelector(".tx-search-close")
-	if (searchClose) {
-		searchClose.addEventListener("click", (e) => {
-			e.preventDefault()
-			const searchForm = document.querySelector(".header-search-form-wrapper")
-			const bodyOverlay = document.querySelector(".body-overlay")
-
-			searchForm?.classList.remove("open")
-			document.body.classList.remove("active")
-			bodyOverlay?.classList.remove("active")
-		})
-	}
 }
 
 // Mobile menu functionality
@@ -133,7 +100,6 @@ function setupMobileSidebar(): void {
 
 // Initialize all UI handlers
 export function initUIHandlers(): void {
-	setupHeaderSearch()
 	setupMobileMenu()
 	setupHamburgerMenu()
 	setupMobileSidebar() // New function added here

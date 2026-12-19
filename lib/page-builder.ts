@@ -66,7 +66,7 @@ export const DEFAULT_PAGE_SECTIONS: Record<string, DefaultSectionSeed[]> = {
       sortOrder: 1,
       content: {
         eyebrow: 'About Us',
-        heading: 'About Shopno Land Housing',
+        heading: 'About Shopno Green City Ltd.',
         backgroundImage: BRAND_BANNER_1,
       },
     },
@@ -86,7 +86,7 @@ export const DEFAULT_PAGE_SECTIONS: Record<string, DefaultSectionSeed[]> = {
       sortOrder: 3,
       content: {
         eyebrow: 'Our Mission & Vision',
-        heading: 'স্বপ্ন ল্যান্ড হাউজিং — লক্ষ্য, উদ্দেশ্য ও ভবিষ্যৎ পরিকল্পনা',
+        heading: 'স্বপ্ন গ্রীন সিটি লিমিটেড — লক্ষ্য, উদ্দেশ্য ও ভবিষ্যৎ পরিকল্পনা',
       },
     },
     {
@@ -174,7 +174,7 @@ export const DEFAULT_PAGE_SECTIONS: Record<string, DefaultSectionSeed[]> = {
       sortOrder: 2,
       content: {
         eyebrow: 'Trusted Advisors',
-        heading: 'Experts Behind Shopno Land Housing',
+        heading: 'Experts Behind Shopno Green City Ltd.',
       },
     },
     {
@@ -374,7 +374,7 @@ export const getCachedPublishedPosts = cachedQuery(
       coverImageUrl: p.coverImageUrl,
       category: p.category,
       publishedAt: p.publishedAt ? p.publishedAt.toISOString() : p.createdAt.toISOString(),
-      authorName: p.author ? `${p.author.firstName} ${p.author.lastName}`.trim() : 'ShopnoLand Team',
+      authorName: p.author ? `${p.author.firstName} ${p.author.lastName}`.trim() : 'Shopno Green City Ltd. Team',
     }))
   },
   ['published-posts'],
@@ -397,7 +397,7 @@ export const getCachedPublishedPostBySlug = cachedQuery(
       coverImageUrl: post.coverImageUrl,
       category: post.category,
       publishedAt: (post.publishedAt ?? post.createdAt).toISOString(),
-      authorName: post.author ? `${post.author.firstName} ${post.author.lastName}`.trim() : 'ShopnoLand Team',
+      authorName: post.author ? `${post.author.firstName} ${post.author.lastName}`.trim() : 'Shopno Green City Ltd. Team',
     }
   },
   ['published-post-by-slug'],

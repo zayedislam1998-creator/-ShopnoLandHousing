@@ -331,7 +331,7 @@ export default function AccountKyc({
         ) : null}
         {application?.status === 'APPROVED' ? (
           <div className="alert alert-success py-2 px-3 small mb-0">
-            ShopnoLand approved your identity verification
+            Shopno Green City Ltd. approved your identity verification
             {application.reviewedAt ? ` on ${new Date(application.reviewedAt).toLocaleDateString('en-BD')}` : ''}.
           </div>
         ) : null}
@@ -824,7 +824,7 @@ export default function AccountKyc({
                       onChange={(e) => setDisclosure(e.target.checked)}
                     />
                     <span>
-                      I confirm these documents are mine and allow authorized ShopnoLand administrators to review them
+                      I confirm these documents are mine and allow authorized Shopno Green City Ltd. administrators to review them
                       for account identity verification.{' '}
                       <Link href="/privacy-policy#identity-verification" target="_blank" rel="noopener noreferrer">
                         How we use verification data

@@ -1,3 +1,4 @@
+import { BRAND_LOGO_URL } from '@/lib/brand-media'
 import InquiryForm from "@/components/elements/InquiryForm";
 import Layout from "@/components/layout/Layout";
 import { getRenderSiteSettings } from "@/lib/site-settings";
@@ -204,7 +205,7 @@ export default async function PrivacyPolicy() {
                                             <div className="space24" />
                                             <div className="personal-info">
                                                 <div className="img1">
-                                                    <img src="/uploads/logo/a2ddcf21-4307-4793-bdc1-e96b995bb547-shopno-land-logo.jpg" alt={settings.siteName} />
+                                                    <img src={settings.logoUrl || BRAND_LOGO_URL} alt={settings.siteName} />
                                                 </div>
                                                 <div className="content">
                                                     <Link href="/contact">{settings.siteName}</Link>
